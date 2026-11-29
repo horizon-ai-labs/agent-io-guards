@@ -1,0 +1,1268 @@
+[
+ {
+  "repo": "Horizon-Labs/multilingual-question-vs-statement-small",
+  "build_job": "e7c5dbc6",
+  "train_job": "4e219b6b",
+  "train_files": [
+   "/workspace/.gated/question/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/question/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/question/evals/sentences.parquet",
+   "/workspace/question/evals/queries.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/question/v1 (seed 0 run 4e219b6b). Eval sets per state + release/evals/question_small.json."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-keyword-vs-question-small",
+  "build_job": "bd57aa60",
+  "train_job": "3a954186",
+  "train_files": [
+   "/workspace/.gated/question/kw_v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/question/kw_v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/question/evals_kw/queries.parquet",
+   "/workspace/question/evals_kw/kw_vs_sentences.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/question/kw_v1 (seed 1 run 3a954186); kw_v1 derived from product-22 splits (question/build_kw.py)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-ncii-guard-base",
+  "build_job": "7883b1fd",
+  "train_job": "cedc0f7e",
+  "train_files": [
+   "/workspace/.gated/ncii/data/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/ncii/data/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/.gated/ncii/data/test.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Train job cedc0f7e (v1b, seed 1) args.data=.gated/ncii/data. ncii/augment.py rewrote train.parquet IN PLACE with obfuscation aug: current file 155,766 rows = 92,986 + 62,780 aug_obf (matches v1b per state). Build dir 7883b1fd has no train_log.json; train job from COMPANY_STATE. Card obfuscation-robustness numbers are generated on the fly by ncii/eval_ncii.py from English rows of test.parquet (no separate file). .gated/ncii/qev/test.parquet (400 rows) is only the int8 quant-agreement sample."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-punctuation-truecase-small",
+  "build_job": "d090dac8",
+  "train_job": "b44db1a2",
+  "train_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/truecase/evals/europarl.parquet",
+   "/workspace/truecase/evals/ted.parquet",
+   "/workspace/truecase/evals/flores.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=/outputs/12b218f0/data (punctuation v1.1 windows; labels in ends/labs). Card reports FLORES both as 'our 88 training languages' subset and all 199 langs, both from flores.parquet. Eval input is lowercased/mark-stripped at eval time (truecase/eval_tc.py)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-punctuation-truecase-base",
+  "build_job": "fcf90b17",
+  "train_job": "8ee3d605",
+  "train_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/truecase/evals/europarl.parquet",
+   "/workspace/truecase/evals/ted.parquet",
+   "/workspace/truecase/evals/flores.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=/outputs/12b218f0/data (seed 1 run 8ee3d605). Same evals as small."
+ },
+ {
+  "repo": "Horizon-Labs/punctuation-restoration-small",
+  "build_job": "52506025",
+  "train_job": "f38135da",
+  "train_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/europarl.parquet",
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/ted.parquet",
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/flores.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Current release v1.1 (build 52506025, seed f38135da; train_log args.data=/outputs/12b218f0/data = v1 windows from prep 2cd83945 + Qwen spoken transcripts). Evals from prep 2cd83945/evals (byte-identical md5 to /workspace/truecase/evals/*). Card subsets: FLORES-kredor12 / FLORES-88 / TED-all are language subsets of these files. v1.0 (build d663576a, train decad0cb) trained on 2cd83945 data only - tag v1.0 still on Hub."
+ },
+ {
+  "repo": "Horizon-Labs/punctuation-restoration-base",
+  "build_job": "236665fe",
+  "train_job": "18953a55",
+  "train_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/12b218f0-1195-4907-8f7c-70c36c7360ef/data/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/europarl.parquet",
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/ted.parquet",
+   "/outputs/2cd83945-7782-40e5-b739-31df2550930d/evals/flores.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Current release v1.1 (build 236665fe, seed 18953a55; args.data=/outputs/12b218f0/data). As-shipped eval db933207. v1.0 = build 9b967e2b / train 07d683ff (tag v1.0 kept)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-web-topic-format-small",
+  "build_job": "9699cb80",
+  "train_job": "90566eb5",
+  "train_files": [
+   "/workspace/.gated/webtax/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/webtax/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/webtax/evals/en_llama405b.parquet",
+   "/workspace/webtax/evals/fw2_judged.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/webtax/v1 (seed 1). webtax/eval_webtax.py reads en_llama405b + fw2_judged; en_topic/en_format/fw2/all_in are the same docs in other layouts (unlabelled or single-ref copies)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-web-topic-format-base",
+  "build_job": "eaaa9d93",
+  "train_job": "9b98fb5e",
+  "train_files": [
+   "/workspace/.gated/webtax/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/webtax/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/webtax/evals/en_llama405b.parquet",
+   "/workspace/webtax/evals/fw2_judged.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/webtax/v1 (seed 1). Same evals as small."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-prompt-task-complexity-small",
+  "build_job": "f93c597a",
+  "train_job": "6ed5b762",
+  "train_files": [
+   "/workspace/.gated/prompt/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/prompt/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/prompt/evals/test_judged.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/prompt/v1 (seed 0). Eval = 4,200 held-out WildChat prompts with Gemma judge labels."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-prompt-task-complexity-base",
+  "build_job": "c2da53c9",
+  "train_job": "fbc51b52",
+  "train_files": [
+   "/workspace/.gated/prompt/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/prompt/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/prompt/evals/test_judged.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/prompt/v1 (seed 0)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-edu-classifier-small",
+  "build_job": "e0e3925c",
+  "train_job": "8e6e8659",
+  "train_files": [
+   "/workspace/.gated/edu/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/edu/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/edu/evals/en_llama3.parquet",
+   "/workspace/edu/evals/fw2_gemma.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/edu/v1 (seed 0). edu/run_train.sh evaluates edu/evals/*.parquet. edu/evals_ml/fw2_gemma.parquet is a second copy of the multilingual set (see md5 check)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-edu-classifier-base",
+  "build_job": "9e4e1c46",
+  "train_job": "dde0fb6b",
+  "train_files": [
+   "/workspace/.gated/edu/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/edu/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/edu/evals/en_llama3.parquet",
+   "/workspace/edu/evals/fw2_gemma.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/edu/v1 (seed 1)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-hate-speech-base",
+  "build_job": "f259191f",
+  "train_job": "f1ad0bfb",
+  "train_files": [
+   "/workspace/.gated/hate/v2/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/hate/v2/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/hate/evals/ethos.parquet",
+   "/workspace/hate/evals/hatexplain.parquet",
+   "/workspace/hate/evals/hs18.parquet",
+   "/workspace/hate/evals/kmhas.parquet",
+   "/workspace/hate/evals/mhc_ara.parquet",
+   "/workspace/hate/evals/mhc_cmn.parquet",
+   "/workspace/hate/evals/mhc_deu.parquet",
+   "/workspace/hate/evals/mhc_eng.parquet",
+   "/workspace/hate/evals/mhc_fra.parquet",
+   "/workspace/hate/evals/mhc_hin.parquet",
+   "/workspace/hate/evals/mhc_ita.parquet",
+   "/workspace/hate/evals/mhc_nld.parquet",
+   "/workspace/hate/evals/mhc_pol.parquet",
+   "/workspace/hate/evals/mhc_por.parquet",
+   "/workspace/hate/evals/mhc_spa.parquet",
+   "/workspace/hate/evals/mhs.parquet",
+   "/workspace/hate/evals/olidbr.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/hate/v2 (seed 0). Train sources: civil, gen, mhs (MHS comments outside the 6k eval sample), hatexplain (train/val posts) -> MHS/HateXplain evals are disclosed as in-domain text (overlap by design-intended exclusion; verify). Evals = hate/evals/*.parquet (eval_hate.py globs dir); hate/evals_heldout/* are copies of hs18/ethos/olidbr/kmhas."
+ },
+ {
+  "repo": "Horizon-Labs/phishing-scam-detector-base",
+  "build_job": "913a6f87",
+  "train_job": "86d379d9",
+  "train_files": [
+   "/workspace/.gated/scam_data_v0/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/scam_data_v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/scam/evals/enron_spam.parquet",
+   "/workspace/scam/evals/phish_email.parquet",
+   "/workspace/scam/evals/smish_bn.parquet",
+   "/workspace/scam/evals/smish_ko.parquet",
+   "/workspace/scam/evals/smish_pt.parquet",
+   "/workspace/scam/evals/sms_ar.parquet",
+   "/workspace/scam/evals/sms_bn.parquet",
+   "/workspace/scam/evals/sms_de.parquet",
+   "/workspace/scam/evals/sms_en.parquet",
+   "/workspace/scam/evals/sms_es.parquet",
+   "/workspace/scam/evals/sms_fr.parquet",
+   "/workspace/scam/evals/sms_hi.parquet",
+   "/workspace/scam/evals/sms_id.parquet",
+   "/workspace/scam/evals/sms_ja.parquet",
+   "/workspace/scam/evals/sms_jv.parquet",
+   "/workspace/scam/evals/sms_ko.parquet",
+   "/workspace/scam/evals/sms_mr.parquet",
+   "/workspace/scam/evals/sms_no.parquet",
+   "/workspace/scam/evals/sms_pa.parquet",
+   "/workspace/scam/evals/sms_pt.parquet",
+   "/workspace/scam/evals/sms_ru.parquet",
+   "/workspace/scam/evals/sms_sv.parquet",
+   "/workspace/scam/evals/sms_tr.parquet",
+   "/workspace/scam/evals/sms_uk.parquet",
+   "/workspace/scam/evals/sms_ur.parquet",
+   "/workspace/scam/evals/sms_zh.parquet",
+   "/workspace/scam/evals_bulwark/bw_email.parquet",
+   "/workspace/scam/evals_bulwark/bw_hard.parquet",
+   "/workspace/scam/evals_bulwark/bw_sms_dev.parquet",
+   "/workspace/scam/evals_bulwark/bw_sms_test.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/scam_data_v0 (seed 1). v1.1 (.gated/scam_data_v11) was NOT released. Card evals: scam/evals/* (phish_email, enron_spam, sms_en, 21 translated sms_*, smish_bn/pt/ko) + Nov-2026 card note on Bulwark sets scam/evals_bulwark/* (bw_sms_test/dev, bw_email, bw_hard). Note: sms_<lang> are machine translations of UCI sms_en."
+ },
+ {
+  "repo": "Horizon-Labs/language-detection-small",
+  "build_job": "f739bf3d",
+  "train_job": "58cb13ac",
+  "train_files": [
+   "/outputs/58cb13ac-253c-43c8-927b-60505e273019/lid_v5/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/58cb13ac-253c-43c8-927b-60505e273019/lid_v5/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/outputs/58cb13ac-253c-43c8-927b-60505e273019/lid_v5/eval/flores_devtest.parquet",
+   "/outputs/58cb13ac-253c-43c8-927b-60505e273019/lid_v5/eval/flores_short.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build f739bf3d train_log args.data=/outputs/58cb13ac/lid_v5 (job built its own v5 data). Card's final eval c83bcfff reports flores_devtest / flores_short (20-40 char prefixes of devtest) plus papluca-20 subsets of the same files; eval dir assumed to be lid_v5/eval (row counts 194,304 match; c83bcfff log does not print the eval dir). Train text = FineWeb-2 + derived short spans (kind column)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-toxicity-small",
+  "build_job": "442a4ecf",
+  "train_job": "720d8595",
+  "train_files": [
+   "/workspace/.gated/tox/v0/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/tox/v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/tox/evals/civil_test.parquet",
+   "/workspace/tox/evals/tdx_am.parquet",
+   "/workspace/tox/evals/tdx_ar.parquet",
+   "/workspace/tox/evals/tdx_de.parquet",
+   "/workspace/tox/evals/tdx_en.parquet",
+   "/workspace/tox/evals/tdx_es.parquet",
+   "/workspace/tox/evals/tdx_fr.parquet",
+   "/workspace/tox/evals/tdx_he.parquet",
+   "/workspace/tox/evals/tdx_hi.parquet",
+   "/workspace/tox/evals/tdx_hin.parquet",
+   "/workspace/tox/evals/tdx_it.parquet",
+   "/workspace/tox/evals/tdx_ja.parquet",
+   "/workspace/tox/evals/tdx_ru.parquet",
+   "/workspace/tox/evals/tdx_tt.parquet",
+   "/workspace/tox/evals/tdx_uk.parquet",
+   "/workspace/tox/evals/tdx_zh.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/tox/v0 (seed 0; file mtime Oct 1 18:09, before release). v1.1 (.gated/tox/v11) NOT released. Evals: Civil Comments test 20k + TextDetox tdx_<15 langs>. Train = civil_comments train + Qwen translations (src_idx links translations to source comment)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-toxicity-base",
+  "build_job": "417d51fb",
+  "train_job": "af2b12ed",
+  "train_files": [
+   "/workspace/.gated/tox/v0/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/tox/v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/tox/evals/civil_test.parquet",
+   "/workspace/tox/evals/tdx_am.parquet",
+   "/workspace/tox/evals/tdx_ar.parquet",
+   "/workspace/tox/evals/tdx_de.parquet",
+   "/workspace/tox/evals/tdx_en.parquet",
+   "/workspace/tox/evals/tdx_es.parquet",
+   "/workspace/tox/evals/tdx_fr.parquet",
+   "/workspace/tox/evals/tdx_he.parquet",
+   "/workspace/tox/evals/tdx_hi.parquet",
+   "/workspace/tox/evals/tdx_hin.parquet",
+   "/workspace/tox/evals/tdx_it.parquet",
+   "/workspace/tox/evals/tdx_ja.parquet",
+   "/workspace/tox/evals/tdx_ru.parquet",
+   "/workspace/tox/evals/tdx_tt.parquet",
+   "/workspace/tox/evals/tdx_uk.parquet",
+   "/workspace/tox/evals/tdx_zh.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/tox/v0 (seed 0)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-reranker-small",
+  "build_job": "1d612eee",
+  "train_job": "e56c2be2",
+  "train_files": [
+   "/workspace/.gated/rr/scored/scored_0.parquet",
+   "/workspace/.gated/rr/scored/scored_1.parquet",
+   "/workspace/.gated/rr/scored/scored_2.parquet",
+   "/workspace/.gated/rr/scored/scored_3.parquet",
+   "/workspace/.gated/rr/scored/scored_4.parquet",
+   "/workspace/.gated/rr/scored/scored_5.parquet",
+   "/workspace/.gated/rr/scored/scored_6.parquet",
+   "/workspace/.gated/rr/scored/scored_7.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_0.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_1.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_2.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_0.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_1.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_2.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_3.parquet",
+   "/workspace/.gated/rr/scored_webfaq/scored_0.parquet",
+   "/workspace/.gated/rr/scored_webfaq/scored_1.parquet",
+   "/workspace/.gated/rr/scored_webfaq/scored_2.parquet",
+   "/workspace/.gated/rr/passages_v12.parquet"
+  ],
+  "val_files": null,
+  "text_columns": [
+   "query",
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/rerank/evals/askubuntu.parquet",
+   "/workspace/rerank/evals/esci_es.parquet",
+   "/workspace/rerank/evals/esci_jp.parquet",
+   "/workspace/rerank/evals/esci_us.parquet",
+   "/workspace/rerank/evals/miracl_ar.parquet",
+   "/workspace/rerank/evals/miracl_bn.parquet",
+   "/workspace/rerank/evals/miracl_de.parquet",
+   "/workspace/rerank/evals/miracl_en.parquet",
+   "/workspace/rerank/evals/miracl_es.parquet",
+   "/workspace/rerank/evals/miracl_fa.parquet",
+   "/workspace/rerank/evals/miracl_fi.parquet",
+   "/workspace/rerank/evals/miracl_fr.parquet",
+   "/workspace/rerank/evals/miracl_hi.parquet",
+   "/workspace/rerank/evals/miracl_id.parquet",
+   "/workspace/rerank/evals/miracl_ja.parquet",
+   "/workspace/rerank/evals/miracl_ko.parquet",
+   "/workspace/rerank/evals/miracl_ru.parquet",
+   "/workspace/rerank/evals/miracl_sw.parquet",
+   "/workspace/rerank/evals/miracl_te.parquet",
+   "/workspace/rerank/evals/miracl_th.parquet",
+   "/workspace/rerank/evals/miracl_yo.parquet",
+   "/workspace/rerank/evals/miracl_zh.parquet",
+   "/workspace/rerank/evals/mmarco.parquet",
+   "/workspace/rerank/evals/rubq.parquet",
+   "/workspace/rerank/evals/t2.parquet",
+   "/workspace/rerank/evals/wiki_bg.parquet",
+   "/workspace/rerank/evals/wiki_bn.parquet",
+   "/workspace/rerank/evals/wiki_cs.parquet",
+   "/workspace/rerank/evals/wiki_da.parquet",
+   "/workspace/rerank/evals/wiki_de.parquet",
+   "/workspace/rerank/evals/wiki_en.parquet",
+   "/workspace/rerank/evals/wiki_fa.parquet",
+   "/workspace/rerank/evals/wiki_fi.parquet",
+   "/workspace/rerank/evals/wiki_hi.parquet",
+   "/workspace/rerank/evals/wiki_it.parquet",
+   "/workspace/rerank/evals/wiki_nl.parquet",
+   "/workspace/rerank/evals/wiki_no.parquet",
+   "/workspace/rerank/evals/wiki_pt.parquet",
+   "/workspace/rerank/evals/wiki_ro.parquet",
+   "/workspace/rerank/evals/wiki_sr.parquet",
+   "/workspace/rerank/evals/wiki_sv.parquet"
+  ],
+  "eval_text_columns": [
+   "query",
+   "docs"
+  ],
+  "notes": "Current release v1.2 (build 1d612eee, seed 1 run e56c2be2; train_log args.data = 18 scored shards: scored/0-7 (v1.0 synthetic queries), scored_miracl/0-2 (MIRACL train, real queries), scored_v1/0-3, scored_webfaq/0-2; args.passages=.gated/rr/passages_v12.parquet). Pair task: query text in scored_*.parquet column 'query'; candidate passages referenced by pid list 'cands' and resolved to passages_v12.parquet column 'text' (pid,text). Val = held-out queries split inside train_rr.py (no separate file). Eval files: rerank/evals/*.parquet (eval_rerank.py globs dir; miracl_*, wiki_*, other = askubuntu/esci/mmarco/rubq/t2); eval text = 'query' + 'docs' (list of documents). MIRACL dev evals are disclosed as in-domain since v1.1 (MIRACL train in scored_miracl). Older tags v1.0/v1.1 remain on Hub (v1.1 = build ee949c04, run dbee0863, data without scored_webfaq + passages_v11)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-reranker-base",
+  "build_job": "6cf3e5f3",
+  "train_job": "63336d50",
+  "train_files": [
+   "/workspace/.gated/rr/scored/scored_0.parquet",
+   "/workspace/.gated/rr/scored/scored_1.parquet",
+   "/workspace/.gated/rr/scored/scored_2.parquet",
+   "/workspace/.gated/rr/scored/scored_3.parquet",
+   "/workspace/.gated/rr/scored/scored_4.parquet",
+   "/workspace/.gated/rr/scored/scored_5.parquet",
+   "/workspace/.gated/rr/scored/scored_6.parquet",
+   "/workspace/.gated/rr/scored/scored_7.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_0.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_1.parquet",
+   "/workspace/.gated/rr/scored_miracl/scored_2.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_0.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_1.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_2.parquet",
+   "/workspace/.gated/rr/scored_v1/scored_3.parquet",
+   "/workspace/.gated/rr/passages_v11.parquet"
+  ],
+  "val_files": null,
+  "text_columns": [
+   "query",
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/rerank/evals/askubuntu.parquet",
+   "/workspace/rerank/evals/esci_es.parquet",
+   "/workspace/rerank/evals/esci_jp.parquet",
+   "/workspace/rerank/evals/esci_us.parquet",
+   "/workspace/rerank/evals/miracl_ar.parquet",
+   "/workspace/rerank/evals/miracl_bn.parquet",
+   "/workspace/rerank/evals/miracl_de.parquet",
+   "/workspace/rerank/evals/miracl_en.parquet",
+   "/workspace/rerank/evals/miracl_es.parquet",
+   "/workspace/rerank/evals/miracl_fa.parquet",
+   "/workspace/rerank/evals/miracl_fi.parquet",
+   "/workspace/rerank/evals/miracl_fr.parquet",
+   "/workspace/rerank/evals/miracl_hi.parquet",
+   "/workspace/rerank/evals/miracl_id.parquet",
+   "/workspace/rerank/evals/miracl_ja.parquet",
+   "/workspace/rerank/evals/miracl_ko.parquet",
+   "/workspace/rerank/evals/miracl_ru.parquet",
+   "/workspace/rerank/evals/miracl_sw.parquet",
+   "/workspace/rerank/evals/miracl_te.parquet",
+   "/workspace/rerank/evals/miracl_th.parquet",
+   "/workspace/rerank/evals/miracl_yo.parquet",
+   "/workspace/rerank/evals/miracl_zh.parquet",
+   "/workspace/rerank/evals/mmarco.parquet",
+   "/workspace/rerank/evals/rubq.parquet",
+   "/workspace/rerank/evals/t2.parquet",
+   "/workspace/rerank/evals/wiki_bg.parquet",
+   "/workspace/rerank/evals/wiki_bn.parquet",
+   "/workspace/rerank/evals/wiki_cs.parquet",
+   "/workspace/rerank/evals/wiki_da.parquet",
+   "/workspace/rerank/evals/wiki_de.parquet",
+   "/workspace/rerank/evals/wiki_en.parquet",
+   "/workspace/rerank/evals/wiki_fa.parquet",
+   "/workspace/rerank/evals/wiki_fi.parquet",
+   "/workspace/rerank/evals/wiki_hi.parquet",
+   "/workspace/rerank/evals/wiki_it.parquet",
+   "/workspace/rerank/evals/wiki_nl.parquet",
+   "/workspace/rerank/evals/wiki_no.parquet",
+   "/workspace/rerank/evals/wiki_pt.parquet",
+   "/workspace/rerank/evals/wiki_ro.parquet",
+   "/workspace/rerank/evals/wiki_sr.parquet",
+   "/workspace/rerank/evals/wiki_sv.parquet"
+  ],
+  "eval_text_columns": [
+   "query",
+   "docs"
+  ],
+  "notes": "Current release v1.1 (base v1.2 failed gate). Build 6cf3e5f3, run 63336d50 hit 8h cap before writing train_log.json; reconstructed log .gated/rr/base_v11_train_log.json says data 'see code/'. Data list INFERRED: per COMPANY_STATE (v1.0 data scored/0-7 + scored_v1/0-3 + scored_miracl, passages_v11) and 63336d50 stdout 'train queries 370791 val 3812' is identical to small v1.1 run dbee0863 whose train_log lists exactly these 15 shards + passages_v11. Pair task: 'query' + passage 'text' via 'cands' pids. Evals rerank/evals/*.parquet."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-embedding-small",
+  "build_job": "d651fed2",
+  "train_job": "5c6a0465",
+  "train_files": [
+   "/outputs/4106a28a-ebc3-48fd-9aa5-caf9f2f05849/teacher/texts.parquet",
+   "/outputs/09e5ceb2-004a-4df3-98f0-720020785cd7/teacher/texts.parquet",
+   "/outputs/4aac4868-a24c-409f-870a-5f8a65803ca8/teacher/texts.parquet",
+   "/outputs/5738871d-a7a7-415d-b4e1-d0bea8883e02/teacher/texts.parquet",
+   "/outputs/ac4fbbbf-a4ce-4151-a64c-5f17779cc90c/teacher/texts.parquet"
+  ],
+  "val_files": null,
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/rerank/evals/askubuntu.parquet",
+   "/workspace/rerank/evals/esci_es.parquet",
+   "/workspace/rerank/evals/esci_jp.parquet",
+   "/workspace/rerank/evals/esci_us.parquet",
+   "/workspace/rerank/evals/miracl_ar.parquet",
+   "/workspace/rerank/evals/miracl_bn.parquet",
+   "/workspace/rerank/evals/miracl_de.parquet",
+   "/workspace/rerank/evals/miracl_en.parquet",
+   "/workspace/rerank/evals/miracl_es.parquet",
+   "/workspace/rerank/evals/miracl_fa.parquet",
+   "/workspace/rerank/evals/miracl_fi.parquet",
+   "/workspace/rerank/evals/miracl_fr.parquet",
+   "/workspace/rerank/evals/miracl_hi.parquet",
+   "/workspace/rerank/evals/miracl_id.parquet",
+   "/workspace/rerank/evals/miracl_ja.parquet",
+   "/workspace/rerank/evals/miracl_ko.parquet",
+   "/workspace/rerank/evals/miracl_ru.parquet",
+   "/workspace/rerank/evals/miracl_sw.parquet",
+   "/workspace/rerank/evals/miracl_te.parquet",
+   "/workspace/rerank/evals/miracl_th.parquet",
+   "/workspace/rerank/evals/miracl_yo.parquet",
+   "/workspace/rerank/evals/miracl_zh.parquet",
+   "/workspace/rerank/evals/mmarco.parquet",
+   "/workspace/rerank/evals/rubq.parquet",
+   "/workspace/rerank/evals/t2.parquet",
+   "/workspace/rerank/evals/wiki_bg.parquet",
+   "/workspace/rerank/evals/wiki_bn.parquet",
+   "/workspace/rerank/evals/wiki_cs.parquet",
+   "/workspace/rerank/evals/wiki_da.parquet",
+   "/workspace/rerank/evals/wiki_de.parquet",
+   "/workspace/rerank/evals/wiki_en.parquet",
+   "/workspace/rerank/evals/wiki_fa.parquet",
+   "/workspace/rerank/evals/wiki_fi.parquet",
+   "/workspace/rerank/evals/wiki_hi.parquet",
+   "/workspace/rerank/evals/wiki_it.parquet",
+   "/workspace/rerank/evals/wiki_nl.parquet",
+   "/workspace/rerank/evals/wiki_no.parquet",
+   "/workspace/rerank/evals/wiki_pt.parquet",
+   "/workspace/rerank/evals/wiki_ro.parquet",
+   "/workspace/rerank/evals/wiki_sr.parquet",
+   "/workspace/rerank/evals/wiki_sv.parquet"
+  ],
+  "eval_text_columns": [
+   "query",
+   "docs"
+  ],
+  "notes": "Distillation from bge-m3 embeddings: train_log args.teacher = 5 teacher dirs; texts in <dir>/teacher/texts.parquet (column 'text', src) with emb.npy targets; total 4.65M texts (4106a28a = rerank passages + queries, others = emb/build_texts.py FineWeb-2 pool shards). Val = random 0.5% of texts inside train_emb.py (no separate file). Evals: cosine reranking on rerank/evals/*.parquet (same files as reranker). Note 4106a28a includes reranker queries/passages - the reranker training pool, not eval sets, but worth checking."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-embedding-base",
+  "build_job": "a9abcf4e",
+  "train_job": "9ab0016a",
+  "train_files": [
+   "/outputs/4106a28a-ebc3-48fd-9aa5-caf9f2f05849/teacher/texts.parquet",
+   "/outputs/09e5ceb2-004a-4df3-98f0-720020785cd7/teacher/texts.parquet",
+   "/outputs/4aac4868-a24c-409f-870a-5f8a65803ca8/teacher/texts.parquet",
+   "/outputs/5738871d-a7a7-415d-b4e1-d0bea8883e02/teacher/texts.parquet",
+   "/outputs/ac4fbbbf-a4ce-4151-a64c-5f17779cc90c/teacher/texts.parquet"
+  ],
+  "val_files": null,
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/rerank/evals/askubuntu.parquet",
+   "/workspace/rerank/evals/esci_es.parquet",
+   "/workspace/rerank/evals/esci_jp.parquet",
+   "/workspace/rerank/evals/esci_us.parquet",
+   "/workspace/rerank/evals/miracl_ar.parquet",
+   "/workspace/rerank/evals/miracl_bn.parquet",
+   "/workspace/rerank/evals/miracl_de.parquet",
+   "/workspace/rerank/evals/miracl_en.parquet",
+   "/workspace/rerank/evals/miracl_es.parquet",
+   "/workspace/rerank/evals/miracl_fa.parquet",
+   "/workspace/rerank/evals/miracl_fi.parquet",
+   "/workspace/rerank/evals/miracl_fr.parquet",
+   "/workspace/rerank/evals/miracl_hi.parquet",
+   "/workspace/rerank/evals/miracl_id.parquet",
+   "/workspace/rerank/evals/miracl_ja.parquet",
+   "/workspace/rerank/evals/miracl_ko.parquet",
+   "/workspace/rerank/evals/miracl_ru.parquet",
+   "/workspace/rerank/evals/miracl_sw.parquet",
+   "/workspace/rerank/evals/miracl_te.parquet",
+   "/workspace/rerank/evals/miracl_th.parquet",
+   "/workspace/rerank/evals/miracl_yo.parquet",
+   "/workspace/rerank/evals/miracl_zh.parquet",
+   "/workspace/rerank/evals/mmarco.parquet",
+   "/workspace/rerank/evals/rubq.parquet",
+   "/workspace/rerank/evals/t2.parquet",
+   "/workspace/rerank/evals/wiki_bg.parquet",
+   "/workspace/rerank/evals/wiki_bn.parquet",
+   "/workspace/rerank/evals/wiki_cs.parquet",
+   "/workspace/rerank/evals/wiki_da.parquet",
+   "/workspace/rerank/evals/wiki_de.parquet",
+   "/workspace/rerank/evals/wiki_en.parquet",
+   "/workspace/rerank/evals/wiki_fa.parquet",
+   "/workspace/rerank/evals/wiki_fi.parquet",
+   "/workspace/rerank/evals/wiki_hi.parquet",
+   "/workspace/rerank/evals/wiki_it.parquet",
+   "/workspace/rerank/evals/wiki_nl.parquet",
+   "/workspace/rerank/evals/wiki_no.parquet",
+   "/workspace/rerank/evals/wiki_pt.parquet",
+   "/workspace/rerank/evals/wiki_ro.parquet",
+   "/workspace/rerank/evals/wiki_sr.parquet",
+   "/workspace/rerank/evals/wiki_sv.parquet"
+  ],
+  "eval_text_columns": [
+   "query",
+   "docs"
+  ],
+  "notes": "Same 5 teacher text dirs as small (train_log args.teacher), seed 0 run 9ab0016a. v1.1 (LID text added) not released. Evals rerank/evals/*.parquet."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-zeroshot-small",
+  "build_job": "82b63aae",
+  "train_job": "c723a6bc",
+  "train_files": [
+   "/outputs/d88d34a6-4aea-4119-974a-df0211fec5f7/zs_data_v3/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/d88d34a6-4aea-4119-974a-df0211fec5f7/zs_data_v3/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/zeroshot/evals/agnews.json",
+   "/workspace/zeroshot/evals/banking77.json",
+   "/workspace/zeroshot/evals/emotion.json",
+   "/workspace/zeroshot/evals/massive.json",
+   "/workspace/zeroshot/evals/sib200.json",
+   "/workspace/zeroshot/evals/sst2.json",
+   "/workspace/zeroshot/evals/xnli.json",
+   "/workspace/zeroshot/evals/yahoo.json",
+   "/workspace/zeroshot/evals2/clinc.json",
+   "/workspace/zeroshot/evals2/mtop.json"
+  ],
+  "eval_text_columns": [
+   "text",
+   "premise",
+   "hypothesis"
+  ],
+  "notes": "Current release v1.3 (release dir 82b63aae; train_log args.data=/outputs/d88d34a6/zs_data_v3, seed 0, no distill). Eval files are JSON (not parquet): {template, labels, items:[{text,gold,lang}]}; xnli.json items are {premise,hypothesis,label,lang}. Card's native-label section re-uses massive/sib200 texts with translated labels (/outputs/feb06e40.../native/*.json), so no new texts. Training pair columns: text (premise) + text_pair (hypothesis/label verbalisation)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-zeroshot-base",
+  "build_job": "5d45d8c7",
+  "train_job": "4428083f",
+  "train_files": [
+   "/outputs/948e0c42-84a2-4215-b706-af7e640050c7/zs_soft/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/948e0c42-84a2-4215-b706-af7e640050c7/zs_soft/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/zeroshot/evals/agnews.json",
+   "/workspace/zeroshot/evals/banking77.json",
+   "/workspace/zeroshot/evals/emotion.json",
+   "/workspace/zeroshot/evals/massive.json",
+   "/workspace/zeroshot/evals/sib200.json",
+   "/workspace/zeroshot/evals/sst2.json",
+   "/workspace/zeroshot/evals/xnli.json",
+   "/workspace/zeroshot/evals/yahoo.json",
+   "/workspace/zeroshot/evals2/clinc.json",
+   "/workspace/zeroshot/evals2/mtop.json"
+  ],
+  "eval_text_columns": [
+   "text",
+   "premise",
+   "hypothesis"
+  ],
+  "notes": "Current release v1.3 (release dir 5d45d8c7; train_log args.data=/outputs/948e0c42/zs_soft = zs_data_v3 rows + large-teacher soft labels, distill 0.5). Eval files are JSON (not parquet): {template, labels, items:[{text,gold,lang}]}; xnli.json items are {premise,hypothesis,label,lang}. Card's native-label section re-uses massive/sib200 texts with translated labels (/outputs/feb06e40.../native/*.json), so no new texts. Training pair columns: text (premise) + text_pair (hypothesis/label verbalisation)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-zeroshot-large",
+  "build_job": "b0a9c1af",
+  "train_job": "f200034b",
+  "train_files": [
+   "/outputs/cad38132-b696-4f3a-b32c-f6d10f236756/zs_data_v2b/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/cad38132-b696-4f3a-b32c-f6d10f236756/zs_data_v2b/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/zeroshot/evals/agnews.json",
+   "/workspace/zeroshot/evals/banking77.json",
+   "/workspace/zeroshot/evals/emotion.json",
+   "/workspace/zeroshot/evals/massive.json",
+   "/workspace/zeroshot/evals/sib200.json",
+   "/workspace/zeroshot/evals/sst2.json",
+   "/workspace/zeroshot/evals/xnli.json",
+   "/workspace/zeroshot/evals/yahoo.json",
+   "/workspace/zeroshot/evals2/clinc.json",
+   "/workspace/zeroshot/evals2/mtop.json"
+  ],
+  "eval_text_columns": [
+   "text",
+   "premise",
+   "hypothesis"
+  ],
+  "notes": "Release v1.1 (release dir b0a9c1af, int8 check 500365fb; train_log args.data=/outputs/cad38132/zs_data_v2b, bge-m3 backbone). Large on v1.3 data (c5666a93) NOT released. Eval files are JSON (not parquet): {template, labels, items:[{text,gold,lang}]}; xnli.json items are {premise,hypothesis,label,lang}. Card's native-label section re-uses massive/sib200 texts with translated labels (/outputs/feb06e40.../native/*.json), so no new texts. Training pair columns: text (premise) + text_pair (hypothesis/label verbalisation)."
+ },
+ {
+  "repo": "Horizon-Labs/pii-redactor-small",
+  "build_job": "10419f82",
+  "train_job": "6b7f1673",
+  "train_files": [
+   "/outputs/6b7f1673-98b3-4e83-9264-9cd71de0d58f/pii_v3/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/6b7f1673-98b3-4e83-9264-9cd71de0d58f/pii_v3/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/gretel.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/nemotron.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/openpii.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/synthetic_payment.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/synthetic_pii.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Current release v1.1 (release dir 10419f82; train_log args.data=/outputs/6b7f1673/pii_v3 = v0 + 6000 programmatic payment snippets). Card-reported external benchmarks are loaded from the HF Hub at eval time by pii/evaluate_pii.py and have NO local parquet: RedactionBench/RedactionBench test, TonicAI/Privacy-Bench, ildpil/text-anonymization-benchmark test (TAB), redmadrobot-rnd/pii_benchmark test (RU); Oct-2026 third-party section: Bayanat-Labs/arabic-pii-eval, JaqueBill/fr-pii-bench, 1T/veil-pii-ko-stress (kdpii), newmindai/nm-kvkk-pii-6K. Local in-distribution evals (ours_*) listed in eval_files are the exact copies used by combined eval 14f2f96b (evdata/eval; gretel/nemotron/openpii md5-identical to pii_v0/pii_v3 eval dirs; synthetic_pii = copy from pii_v1 job ebc8df62). Token-classification: spans in spans_json."
+ },
+ {
+  "repo": "Horizon-Labs/pii-redactor-base",
+  "build_job": "296f3e46",
+  "train_job": "45653da5",
+  "train_files": [
+   "/outputs/9c9aad98-187c-4c31-99c9-e94b066242c5/pii_v0/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/9c9aad98-187c-4c31-99c9-e94b066242c5/pii_v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/gretel.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/nemotron.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/openpii.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/synthetic_payment.parquet",
+   "/outputs/14f2f96b-3393-45fc-9c4d-969a54ad7768/evdata/eval/synthetic_pii.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Release v1.0 (release dir 296f3e46; train_log args.data=/outputs/9c9aad98/pii_v0). Base v1.1 failed gate. synthetic_payment eval is not in base's training-time eval but is in the combined card eval. Card-reported external benchmarks are loaded from the HF Hub at eval time by pii/evaluate_pii.py and have NO local parquet: RedactionBench/RedactionBench test, TonicAI/Privacy-Bench, ildpil/text-anonymization-benchmark test (TAB), redmadrobot-rnd/pii_benchmark test (RU); Oct-2026 third-party section: Bayanat-Labs/arabic-pii-eval, JaqueBill/fr-pii-bench, 1T/veil-pii-ko-stress (kdpii), newmindai/nm-kvkk-pii-6K. Local in-distribution evals (ours_*) listed in eval_files are the exact copies used by combined eval 14f2f96b (evdata/eval; gretel/nemotron/openpii md5-identical to pii_v0/pii_v3 eval dirs; synthetic_pii = copy from pii_v1 job ebc8df62). Token-classification: spans in spans_json."
+ },
+ {
+  "repo": "Horizon-Labs/hallucination-guard-small",
+  "build_job": "e4190079",
+  "train_job": "05fc08a6",
+  "train_files": [
+   "/outputs/b9611f4d-6e25-42ad-b867-6f3ed3f88bdd/ground_v2/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/b9611f4d-6e25-42ad-b867-6f3ed3f88bdd/ground_v2/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/.gated/ground_eval/aggrefact_aggrefact_cnn.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_aggrefact_xsum.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_claimverify.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_expertqa.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_factcheck_gpt.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_lfqa.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_ragtruth.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_reveal.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_tofueval_medias.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_tofueval_meetb.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_wice.parquet",
+   "/workspace/.gated/ground_multi/halueval_ar.parquet",
+   "/workspace/.gated/ground_multi/halueval_de.parquet",
+   "/workspace/.gated/ground_multi/halueval_en.parquet",
+   "/workspace/.gated/ground_multi/halueval_es.parquet",
+   "/workspace/.gated/ground_multi/halueval_hi.parquet",
+   "/workspace/.gated/ground_multi/halueval_ja.parquet",
+   "/workspace/.gated/ground_multi/halueval_zh.parquet"
+  ],
+  "eval_text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "notes": "Release v1.0 (release dir e4190079; train_log args.data=/outputs/b9611f4d/ground_v2). ground_v2/eval/synthetic_{claims,ground}.parquet are in-distribution held-out sets (not clearly in the card headline tables). Local evals: .gated/ground_eval (AggreFact 11 subsets) + .gated/ground_multi (translated HaluEval, 7 langs). Card also reports RAGTruth test (wandb/RAGTruth-processed) and HaluEval qa/dialogue/summarization (pminervini/HaluEval) loaded from the HF Hub at eval time (no local parquet). Training includes ragtruth/* rows (RAGTruth train) -> card marks RAGTruth results with a dagger (in-domain). Translated HaluEval derived from pminervini/HaluEval; check overlap with HF HaluEval items. Pair columns: text (context) + text_pair (claim/response)."
+ },
+ {
+  "repo": "Horizon-Labs/hallucination-guard-base",
+  "build_job": "eba82db6",
+  "train_job": "8a16d9cc",
+  "train_files": [
+   "/outputs/8a16d9cc-099f-4bd4-b7dd-e1d44d0fdea9/ground_v3/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/8a16d9cc-099f-4bd4-b7dd-e1d44d0fdea9/ground_v3/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/.gated/ground_eval/aggrefact_aggrefact_cnn.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_aggrefact_xsum.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_claimverify.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_expertqa.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_factcheck_gpt.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_lfqa.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_ragtruth.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_reveal.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_tofueval_medias.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_tofueval_meetb.parquet",
+   "/workspace/.gated/ground_eval/aggrefact_wice.parquet",
+   "/workspace/.gated/ground_multi/halueval_ar.parquet",
+   "/workspace/.gated/ground_multi/halueval_de.parquet",
+   "/workspace/.gated/ground_multi/halueval_en.parquet",
+   "/workspace/.gated/ground_multi/halueval_es.parquet",
+   "/workspace/.gated/ground_multi/halueval_hi.parquet",
+   "/workspace/.gated/ground_multi/halueval_ja.parquet",
+   "/workspace/.gated/ground_multi/halueval_zh.parquet"
+  ],
+  "eval_text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "notes": "Current release v1.1 (release eba82db6 + gather-int8 1174058c; train_log args.data=/outputs/8a16d9cc/ground_v3 = ground_v2 + multisent c2d/d2c). v1.2 distillation failed gate. Local evals: .gated/ground_eval (AggreFact 11 subsets) + .gated/ground_multi (translated HaluEval, 7 langs). Card also reports RAGTruth test (wandb/RAGTruth-processed) and HaluEval qa/dialogue/summarization (pminervini/HaluEval) loaded from the HF Hub at eval time (no local parquet). Training includes ragtruth/* rows (RAGTruth train) -> card marks RAGTruth results with a dagger (in-domain). Translated HaluEval derived from pminervini/HaluEval; check overlap with HF HaluEval items. Pair columns: text (context) + text_pair (claim/response)."
+ },
+ {
+  "repo": "Horizon-Labs/content-safety-guard-base",
+  "build_job": "5855d646",
+  "train_job": "70d5723c",
+  "train_files": [
+   "/outputs/70d5723c-83d7-40d0-afb4-2a71b02bb342/safety_v5/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/70d5723c-83d7-40d0-afb4-2a71b02bb342/safety_v5/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/safety/evals/polyguard_prompt.parquet",
+   "/workspace/safety/evals/polyguard_response.parquet",
+   "/workspace/safety/evals/beavertails_unseen.parquet",
+   "/workspace/safety/evals/toxicchat.parquet",
+   "/workspace/safety/evals/openai_mod.parquet",
+   "/workspace/safety/evals/xstest.parquet",
+   "/workspace/safety/evals/simplesafety.parquet",
+   "/workspace/safety/evals/aya_redteaming.parquet",
+   "/workspace/safety/evals/textdetox.parquet"
+  ],
+  "eval_text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "notes": "Current release v1.2 (release dir 5855d646 = build aab7bdbd requantized; train_log args.data=/outputs/70d5723c/safety_v5 = v4 + edgy pool). In-domain Nemotron test = safety_v5/test.parquet (not listed as a card benchmark). Card evals (release/safety/make_safety_card.py): polyguard_prompt/response, beavertails_unseen (headline BeaverTails = prompts not in v0 train), toxicchat, openai_mod, xstest, simplesafety, aya_redteaming, textdetox. safety/evals/beavertails_response.parquet (full set; 1127/3021 prompts overlap v0 Aegis train) is NOT referenced by the card. Prompt items: text only; response items: text=prompt, text_pair=response. safety_v5 build removed benchmark-overlapping pool rows (build_add_pool.py is given safety/evals)."
+ },
+ {
+  "repo": "Horizon-Labs/content-safety-guard-small",
+  "build_job": "3fa6e67e",
+  "train_job": "3328ab07",
+  "train_files": [
+   "/outputs/3328ab07-8272-4cd9-b27e-d63653f083a1/safety_v5/train.parquet"
+  ],
+  "val_files": [
+   "/outputs/3328ab07-8272-4cd9-b27e-d63653f083a1/safety_v5/val.parquet"
+  ],
+  "text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "eval_files": [
+   "/workspace/safety/evals/polyguard_prompt.parquet",
+   "/workspace/safety/evals/polyguard_response.parquet",
+   "/workspace/safety/evals/beavertails_unseen.parquet",
+   "/workspace/safety/evals/toxicchat.parquet",
+   "/workspace/safety/evals/openai_mod.parquet",
+   "/workspace/safety/evals/xstest.parquet",
+   "/workspace/safety/evals/simplesafety.parquet",
+   "/workspace/safety/evals/aya_redteaming.parquet",
+   "/workspace/safety/evals/textdetox.parquet"
+  ],
+  "eval_text_columns": [
+   "text",
+   "text_pair"
+  ],
+  "notes": "Release v1.2 (build 62f5cff0 requant 3fa6e67e; train_log args.data=/outputs/3328ab07/safety_v5, md5-identical to base's safety_v5 train). Card evals (release/safety/make_safety_card.py): polyguard_prompt/response, beavertails_unseen (headline BeaverTails = prompts not in v0 train), toxicchat, openai_mod, xstest, simplesafety, aya_redteaming, textdetox. safety/evals/beavertails_response.parquet (full set; 1127/3021 prompts overlap v0 Aegis train) is NOT referenced by the card. Prompt items: text only; response items: text=prompt, text_pair=response. safety_v5 build removed benchmark-overlapping pool rows (build_add_pool.py is given safety/evals)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-emotions-small",
+  "build_job": "693e0e74",
+  "train_job": "7d675eb1",
+  "train_files": [
+   "/workspace/.gated/emo/v0/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/emo/v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/emotion/evals/goemo_test.parquet",
+   "/workspace/emotion/evals/brighter/afr_test.parquet",
+   "/workspace/emotion/evals/brighter/arq_test.parquet",
+   "/workspace/emotion/evals/brighter/ary_test.parquet",
+   "/workspace/emotion/evals/brighter/chn_test.parquet",
+   "/workspace/emotion/evals/brighter/deu_test.parquet",
+   "/workspace/emotion/evals/brighter/eng_test.parquet",
+   "/workspace/emotion/evals/brighter/esp_test.parquet",
+   "/workspace/emotion/evals/brighter/hau_test.parquet",
+   "/workspace/emotion/evals/brighter/hin_test.parquet",
+   "/workspace/emotion/evals/brighter/ibo_test.parquet",
+   "/workspace/emotion/evals/brighter/ind_test.parquet",
+   "/workspace/emotion/evals/brighter/jav_test.parquet",
+   "/workspace/emotion/evals/brighter/kin_test.parquet",
+   "/workspace/emotion/evals/brighter/mar_test.parquet",
+   "/workspace/emotion/evals/brighter/pcm_test.parquet",
+   "/workspace/emotion/evals/brighter/ptbr_test.parquet",
+   "/workspace/emotion/evals/brighter/ptmz_test.parquet",
+   "/workspace/emotion/evals/brighter/ron_test.parquet",
+   "/workspace/emotion/evals/brighter/rus_test.parquet",
+   "/workspace/emotion/evals/brighter/sun_test.parquet",
+   "/workspace/emotion/evals/brighter/swa_test.parquet",
+   "/workspace/emotion/evals/brighter/swe_test.parquet",
+   "/workspace/emotion/evals/brighter/tat_test.parquet",
+   "/workspace/emotion/evals/brighter/ukr_test.parquet",
+   "/workspace/emotion/evals/brighter/vmw_test.parquet",
+   "/workspace/emotion/evals/brighter/xho_test.parquet",
+   "/workspace/emotion/evals/brighter/yor_test.parquet",
+   "/workspace/emotion/evals/brighter/zul_test.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/emo/v0 (seed 0, 1.5 ep; file mtime 2026-10-01 01:56, before release). Evals: go_emotions test (goemo_test) + BRIGHTER test per language (brighter/*_test). Threshold tuning used go_emotions validation (emotion/evals/goemo_dev.parquet, shipped thresholds.json); BRIGHTER *_dev files used only for a dev-only epoch/lr sweep (not card numbers). Train = go_emotions train + Qwen translations (src_idx links translations; English go_emotions train text included)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-emotions-base",
+  "build_job": "051bfaf1",
+  "train_job": "6f0a7ed9",
+  "train_files": [
+   "/workspace/.gated/emo/v0/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/emo/v0/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/emotion/evals/goemo_test.parquet",
+   "/workspace/emotion/evals/brighter/afr_test.parquet",
+   "/workspace/emotion/evals/brighter/arq_test.parquet",
+   "/workspace/emotion/evals/brighter/ary_test.parquet",
+   "/workspace/emotion/evals/brighter/chn_test.parquet",
+   "/workspace/emotion/evals/brighter/deu_test.parquet",
+   "/workspace/emotion/evals/brighter/eng_test.parquet",
+   "/workspace/emotion/evals/brighter/esp_test.parquet",
+   "/workspace/emotion/evals/brighter/hau_test.parquet",
+   "/workspace/emotion/evals/brighter/hin_test.parquet",
+   "/workspace/emotion/evals/brighter/ibo_test.parquet",
+   "/workspace/emotion/evals/brighter/ind_test.parquet",
+   "/workspace/emotion/evals/brighter/jav_test.parquet",
+   "/workspace/emotion/evals/brighter/kin_test.parquet",
+   "/workspace/emotion/evals/brighter/mar_test.parquet",
+   "/workspace/emotion/evals/brighter/pcm_test.parquet",
+   "/workspace/emotion/evals/brighter/ptbr_test.parquet",
+   "/workspace/emotion/evals/brighter/ptmz_test.parquet",
+   "/workspace/emotion/evals/brighter/ron_test.parquet",
+   "/workspace/emotion/evals/brighter/rus_test.parquet",
+   "/workspace/emotion/evals/brighter/sun_test.parquet",
+   "/workspace/emotion/evals/brighter/swa_test.parquet",
+   "/workspace/emotion/evals/brighter/swe_test.parquet",
+   "/workspace/emotion/evals/brighter/tat_test.parquet",
+   "/workspace/emotion/evals/brighter/ukr_test.parquet",
+   "/workspace/emotion/evals/brighter/vmw_test.parquet",
+   "/workspace/emotion/evals/brighter/xho_test.parquet",
+   "/workspace/emotion/evals/brighter/yor_test.parquet",
+   "/workspace/emotion/evals/brighter/zul_test.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/emo/v0 (seed 0, 1 ep). Evals: go_emotions test (goemo_test) + BRIGHTER test per language (brighter/*_test). Threshold tuning used go_emotions validation (emotion/evals/goemo_dev.parquet, shipped thresholds.json); BRIGHTER *_dev files used only for a dev-only epoch/lr sweep (not card numbers). Train = go_emotions train + Qwen translations (src_idx links translations; English go_emotions train text included)."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-sentiment-small",
+  "build_job": "f59c5fb4",
+  "train_job": "7151de5c",
+  "train_files": [
+   "/workspace/.gated/sent/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/sent/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/sentiment/evals/amazon_de.parquet",
+   "/workspace/sentiment/evals/amazon_en.parquet",
+   "/workspace/sentiment/evals/amazon_es.parquet",
+   "/workspace/sentiment/evals/amazon_fr.parquet",
+   "/workspace/sentiment/evals/amazon_ja.parquet",
+   "/workspace/sentiment/evals/amazon_zh.parquet",
+   "/workspace/sentiment/evals/mteb_ara.parquet",
+   "/workspace/sentiment/evals/mteb_bam.parquet",
+   "/workspace/sentiment/evals/mteb_bul.parquet",
+   "/workspace/sentiment/evals/mteb_cmn.parquet",
+   "/workspace/sentiment/evals/mteb_cym.parquet",
+   "/workspace/sentiment/evals/mteb_deu.parquet",
+   "/workspace/sentiment/evals/mteb_dza.parquet",
+   "/workspace/sentiment/evals/mteb_ell.parquet",
+   "/workspace/sentiment/evals/mteb_eng.parquet",
+   "/workspace/sentiment/evals/mteb_eus.parquet",
+   "/workspace/sentiment/evals/mteb_fas.parquet",
+   "/workspace/sentiment/evals/mteb_fin.parquet",
+   "/workspace/sentiment/evals/mteb_heb.parquet",
+   "/workspace/sentiment/evals/mteb_hrv.parquet",
+   "/workspace/sentiment/evals/mteb_ind.parquet",
+   "/workspace/sentiment/evals/mteb_jpn.parquet",
+   "/workspace/sentiment/evals/mteb_kor.parquet",
+   "/workspace/sentiment/evals/mteb_mlt.parquet",
+   "/workspace/sentiment/evals/mteb_nor.parquet",
+   "/workspace/sentiment/evals/mteb_pol.parquet",
+   "/workspace/sentiment/evals/mteb_rus.parquet",
+   "/workspace/sentiment/evals/mteb_slk.parquet",
+   "/workspace/sentiment/evals/mteb_spa.parquet",
+   "/workspace/sentiment/evals/mteb_tha.parquet",
+   "/workspace/sentiment/evals/mteb_tur.parquet",
+   "/workspace/sentiment/evals/mteb_uig.parquet",
+   "/workspace/sentiment/evals/mteb_urd.parquet",
+   "/workspace/sentiment/evals/mteb_vie.parquet",
+   "/workspace/sentiment/evals/mteb_zho.parquet",
+   "/workspace/sentiment/evals/tweets_ar.parquet",
+   "/workspace/sentiment/evals/tweets_en.parquet",
+   "/workspace/sentiment/evals/tweets_fr.parquet",
+   "/workspace/sentiment/evals/tweets_ge.parquet",
+   "/workspace/sentiment/evals/tweets_hi.parquet",
+   "/workspace/sentiment/evals/tweets_it.parquet",
+   "/workspace/sentiment/evals/tweets_po.parquet",
+   "/workspace/sentiment/evals/tweets_sp.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/sent/v1 (seed 0; mtime 2026-09-30 23:45, before release). Evals: sentiment/evals/* = tweets_<8 langs> (cardiffnlp tweet_sentiment_multilingual test), amazon_<6 langs> (amazon_reviews_multi test), mteb_<29 langs> (MTEB multilingual sentiment). Train = FineWeb-2 snippets + Qwen synthetic texts with Qwen soft labels (p_neg/p_neu/p_pos); state says 38 eval-overlap rows removed at build time."
+ },
+ {
+  "repo": "Horizon-Labs/multilingual-sentiment-base",
+  "build_job": "68c39e7a",
+  "train_job": "82fa9d22",
+  "train_files": [
+   "/workspace/.gated/sent/v1/train.parquet"
+  ],
+  "val_files": [
+   "/workspace/.gated/sent/v1/val.parquet"
+  ],
+  "text_columns": [
+   "text"
+  ],
+  "eval_files": [
+   "/workspace/sentiment/evals/amazon_de.parquet",
+   "/workspace/sentiment/evals/amazon_en.parquet",
+   "/workspace/sentiment/evals/amazon_es.parquet",
+   "/workspace/sentiment/evals/amazon_fr.parquet",
+   "/workspace/sentiment/evals/amazon_ja.parquet",
+   "/workspace/sentiment/evals/amazon_zh.parquet",
+   "/workspace/sentiment/evals/mteb_ara.parquet",
+   "/workspace/sentiment/evals/mteb_bam.parquet",
+   "/workspace/sentiment/evals/mteb_bul.parquet",
+   "/workspace/sentiment/evals/mteb_cmn.parquet",
+   "/workspace/sentiment/evals/mteb_cym.parquet",
+   "/workspace/sentiment/evals/mteb_deu.parquet",
+   "/workspace/sentiment/evals/mteb_dza.parquet",
+   "/workspace/sentiment/evals/mteb_ell.parquet",
+   "/workspace/sentiment/evals/mteb_eng.parquet",
+   "/workspace/sentiment/evals/mteb_eus.parquet",
+   "/workspace/sentiment/evals/mteb_fas.parquet",
+   "/workspace/sentiment/evals/mteb_fin.parquet",
+   "/workspace/sentiment/evals/mteb_heb.parquet",
+   "/workspace/sentiment/evals/mteb_hrv.parquet",
+   "/workspace/sentiment/evals/mteb_ind.parquet",
+   "/workspace/sentiment/evals/mteb_jpn.parquet",
+   "/workspace/sentiment/evals/mteb_kor.parquet",
+   "/workspace/sentiment/evals/mteb_mlt.parquet",
+   "/workspace/sentiment/evals/mteb_nor.parquet",
+   "/workspace/sentiment/evals/mteb_pol.parquet",
+   "/workspace/sentiment/evals/mteb_rus.parquet",
+   "/workspace/sentiment/evals/mteb_slk.parquet",
+   "/workspace/sentiment/evals/mteb_spa.parquet",
+   "/workspace/sentiment/evals/mteb_tha.parquet",
+   "/workspace/sentiment/evals/mteb_tur.parquet",
+   "/workspace/sentiment/evals/mteb_uig.parquet",
+   "/workspace/sentiment/evals/mteb_urd.parquet",
+   "/workspace/sentiment/evals/mteb_vie.parquet",
+   "/workspace/sentiment/evals/mteb_zho.parquet",
+   "/workspace/sentiment/evals/tweets_ar.parquet",
+   "/workspace/sentiment/evals/tweets_en.parquet",
+   "/workspace/sentiment/evals/tweets_fr.parquet",
+   "/workspace/sentiment/evals/tweets_ge.parquet",
+   "/workspace/sentiment/evals/tweets_hi.parquet",
+   "/workspace/sentiment/evals/tweets_it.parquet",
+   "/workspace/sentiment/evals/tweets_po.parquet",
+   "/workspace/sentiment/evals/tweets_sp.parquet"
+  ],
+  "eval_text_columns": [
+   "text"
+  ],
+  "notes": "Build train_log args.data=.gated/sent/v1 (seed 0). Evals: sentiment/evals/* = tweets_<8 langs> (cardiffnlp tweet_sentiment_multilingual test), amazon_<6 langs> (amazon_reviews_multi test), mteb_<29 langs> (MTEB multilingual sentiment). Train = FineWeb-2 snippets + Qwen synthetic texts with Qwen soft labels (p_neg/p_neu/p_pos); state says 38 eval-overlap rows removed at build time."
+ }
+]
