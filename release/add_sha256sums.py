@@ -2,7 +2,7 @@
 config files, and any other top-level/onnx file needed to run the model. Excluded: README.md, .gitattributes, LICENSE, NOTICE, SHA256SUMS
 and the code/, eval/, training/ folders (documentation that changes over time). LFS files use the Hub's sha256; small files are hashed
 after download.  python release/add_sha256sums.py [--only repo1,repo2]
-Regenerate whenever a model file changes (publish scripts: run this after uploading new weights)."""
+Regenerate whenever a model file changes (publish scripts: run this after uploading new weights), then run release/check_sha256sums.py."""
 import hashlib, sys
 from huggingface_hub import HfApi, hf_hub_download, CommitOperationAdd
 api = HfApi(); only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 and sys.argv[1] == "--only" else None
