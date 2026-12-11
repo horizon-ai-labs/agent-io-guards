@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Multilingual Review Stars</title>
+<style>
+ :root{--bg:#fafafa;--fg:#1a1a1a;--muted:#666;--card:#fff;--border:#ddd;--accent:#3b5bdb;--bad:#c92a2a;--warn:#e67700;--ok:#2b8a3e}
+ @media (prefers-color-scheme: dark){:root{--bg:#111;--fg:#eee;--muted:#aaa;--card:#1b1b1b;--border:#333;--accent:#748ffc;--bad:#ff8787;--warn:#ffa94d;--ok:#69db7c}}
+ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+ textarea{width:100%;min-height:140px;font:15px/1.5 system-ui,sans-serif;padding:.6rem;box-sizing:border-box;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:8px}
+ button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;font-size:15px;cursor:pointer} button:disabled{opacity:.5}
+ .ex{display:inline-block;margin:.2rem .3rem .2rem 0;padding:.2rem .6rem;border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:13px;background:var(--card)}
+ .bar{display:flex;align-items:center;gap:.6rem;margin:.3rem 0} .bar span{width:70px} .bar div{height:14px;border-radius:4px}
+ .verdict{font-size:20px;font-weight:600;margin:.6rem 0} .muted{color:var(--muted)}
+</style></head><body>
+<h1>⭐ Multilingual Review Stars</h1>
+<p class="muted">Paste a product, hotel, restaurant, app or book review in any of ~35 languages. It runs
+<a href="https://huggingface.co/Horizon-Labs/multilingual-review-stars-base">multilingual-review-stars-base</a> entirely in your browser,
+so nothing is uploaded. The first run downloads about 640 MB, which is then cached.</p>
+<div><span class="ex" data-i="0">Great (EN)</span><span class="ex" data-i="1">Broken (DE)</span><span class="ex" data-i="2">Mixed hotel (ES)</span><span class="ex" data-i="3">Okay (JA)</span><span class="ex" data-i="4">Restaurant (FR)</span><span class="ex" data-i="5">App (PT)</span></div>
+<textarea id="text"></textarea>
+<p><button id="go" disabled>Loading model…</button> <span class="muted" id="status"></span></p>
+<div class="verdict" id="verdict"></div><div id="bars"></div>
+<p class="muted">Labels come from an LLM teacher, not from reviewers; middle ratings are hard and star meaning differs between platforms.
+Measured accuracy and limits: <a href="https://huggingface.co/Horizon-Labs/multilingual-review-stars-base">model card</a>. Also see
+<a href="https://huggingface.co/spaces/Horizon-Labs/multilingual-sentiment">Multilingual Sentiment</a>.</p>
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+const MODEL = "Horizon-Labs/multilingual-review-stars-base";
+const EX = [
+ "Absolutely love it. Arrived quickly, works perfectly and the battery lasts for days. Worth every penny.",
+ "Nach zwei Wochen kaputt, der Kundendienst antwortet nicht. Nie wieder bei diesem Händler.",
+ "El hotel estaba limpio y el personal fue muy amable, pero el desayuno era flojo y la habitación daba a una calle ruidosa.",
+ "思っていたより小さかったですが、品質は悪くないです。値段相応だと思います。",
+ "Service lent et plats tièdes. Le dessert était bon, mais je ne pense pas revenir.",
+ "Aplicativo trava toda hora depois da última atualização. Antes era ótimo."];
+const $ = id => document.getElementById(id);
+$("text").value = EX[0];
+document.querySelectorAll(".ex").forEach(e => e.onclick = () => { $("text").value = EX[+e.dataset.i]; run(); });
+let clf;
+async function run() {
+  if (!clf) return;
+  $("go").disabled = true; const t0 = performance.now();
+  let out = await clf($("text").value, { top_k: null }); if (Array.isArray(out[0])) out = out[0];
+  const p = [1, 2, 3, 4, 5].map(k => (out.find(o => o.label.startsWith(String(k))) || { score: 0 }).score);
+  const exp = p.reduce((a, s, i) => a + s * (i + 1), 0);
+  const full = Math.round(exp);
+  $("verdict").innerHTML = `${"★".repeat(full)}${"☆".repeat(5 - full)} &nbsp; expected rating ${exp.toFixed(2)}`;
+  $("bars").innerHTML = p.map((s, i) => `<div class="bar"><span>${i + 1} ${i ? "stars" : "star"}</span><div style="width:${(s * 300).toFixed(0)}px;background:var(--accent)"></div><b>${(s * 100).toFixed(1)}%</b></div>`).join("");
+  $("status").textContent = `${(performance.now() - t0).toFixed(0)} ms`; $("go").disabled = false;
+}
+$("go").onclick = run;
+(async () => {
+  try {
+    clf = await pipeline("text-classification", MODEL, { dtype: "q8",
+      progress_callback: x => { if (x.status === "progress" && x.file.endsWith(".onnx")) $("status").textContent = `Downloading model… ${x.progress.toFixed(0)}%`; } });
+    $("go").disabled = false; $("go").textContent = "Rate review"; $("status").textContent = "Model ready (running locally)."; run();
+  } catch (e) { $("status").textContent = "Failed to load model: " + e; }
+})();
+</script></body></html>

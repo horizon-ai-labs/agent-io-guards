@@ -26,7 +26,7 @@ os.makedirs(args.out, exist_ok=True)
 LABELS = os.environ.get("LABELS", "negative,neutral,positive").split(",")   # scam: LABELS=legitimate,spam,fraud
 PCOLS = os.environ.get("PCOLS", "p_neg,p_neu,p_pos").split(",")         # scam: PCOLS=p_legit,p_spam,p_fraud
 tok = AutoTokenizer.from_pretrained(args.base)
-model = AutoModelForSequenceClassification.from_pretrained(args.base, num_labels=3, id2label=dict(enumerate(LABELS)),
+model = AutoModelForSequenceClassification.from_pretrained(args.base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
                                                            label2id={l: i for i, l in enumerate(LABELS)}).cuda()
 tr = pd.read_parquet(f"{args.data}/train.parquet"); va = pd.read_parquet(f"{args.data}/val.parquet")
 print("train", len(tr), "val", len(va), flush=True)
@@ -70,7 +70,7 @@ def collate(data, b):
 
 @torch.no_grad()
 def evaluate():
-    model.eval(); P = np.zeros((len(va_enc), 3))
+    model.eval(); P = np.zeros((len(va_enc), len(LABELS)))
     for b in batches(va_enc, False):
         ids, att, _ = collate(va_enc, b)
         with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -78,7 +78,7 @@ def evaluate():
     model.train()
     T = np.stack([x[1] for x in va_enc]); y, p = T.argmax(1), P.argmax(1)
     f1 = []
-    for c in range(3):
+    for c in range(len(LABELS)):
         tp = ((p == c) & (y == c)).sum(); f1.append(0.0 if tp == 0 else 2 * tp / (2 * tp + ((p == c) & (y != c)).sum() + ((p != c) & (y == c)).sum()))
     return dict(agree=float((p == y).mean()), macro_f1=float(np.mean(f1)),
                 ce=float(-(T * np.log(np.clip(P, 1e-9, 1))).sum(1).mean()))
