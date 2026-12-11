@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Multilingual Basic Emotions</title>
+<style>
+ :root{--bg:#fafafa;--fg:#1a1a1a;--muted:#666;--card:#fff;--border:#ddd;--accent:#3b5bdb;--bad:#c92a2a;--warn:#e67700;--ok:#2b8a3e}
+ @media (prefers-color-scheme: dark){:root{--bg:#111;--fg:#eee;--muted:#aaa;--card:#1b1b1b;--border:#333;--accent:#748ffc;--bad:#ff8787;--warn:#ffa94d;--ok:#69db7c}}
+ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+ textarea{width:100%;min-height:140px;font:15px/1.5 system-ui,sans-serif;padding:.6rem;box-sizing:border-box;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:8px}
+ button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;font-size:15px;cursor:pointer} button:disabled{opacity:.5}
+ .ex{display:inline-block;margin:.2rem .3rem .2rem 0;padding:.2rem .6rem;border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:13px;background:var(--card)}
+ .bar{display:flex;align-items:center;gap:.6rem;margin:.3rem 0} .bar span{width:80px} .bar div{height:14px;border-radius:4px}
+ .verdict{font-size:20px;font-weight:600;margin:.6rem 0} .muted{color:var(--muted)}
+</style></head><body>
+<h1>🎭 Multilingual Basic Emotions</h1>
+<p class="muted">Type or paste a sentence in any of ~35 languages. It runs
+<a href="https://huggingface.co/Horizon-Labs/multilingual-basic-emotions-base">multilingual-basic-emotions-base</a> entirely in your browser,
+so nothing is uploaded. The first run downloads about 640 MB, which is then cached.</p>
+<div><span class="ex" data-i="0">Upset (EN)</span><span class="ex" data-i="1">Afraid (DE)</span><span class="ex" data-i="2">Happy (ES)</span><span class="ex" data-i="3">Disgusted (ZH)</span><span class="ex" data-i="4">Surprised (FR)</span><span class="ex" data-i="5">Neutral (JA)</span></div>
+<textarea id="text"></textarea>
+<p><button id="go" disabled>Loading model…</button> <span class="muted" id="status"></span></p>
+<div class="verdict" id="verdict"></div><div id="bars"></div>
+<p class="muted">Labels come from an LLM teacher, not from people, and emotion is subjective; one distribution per text.
+Measured accuracy and limits: <a href="https://huggingface.co/Horizon-Labs/multilingual-basic-emotions-base">model card</a>. For 28 fine-grained
+emotions see <a href="https://huggingface.co/Horizon-Labs/multilingual-emotions-base">multilingual-emotions-base</a>.</p>
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+const MODEL = "Horizon-Labs/multilingual-basic-emotions-base";
+const EX = [
+ "I can't believe they cancelled the show, I'm so upset right now.",
+ "Ich habe Angst vor der Operation morgen.",
+ "¡Qué alegría verte de nuevo, amigo!",
+ "这家餐厅的卫生条件太恶心了。",
+ "Quoi ? Il a démissionné ce matin ? Je ne m'y attendais pas du tout !",
+ "会議は午後3時から204号室で行います。"];
+const L = ["anger", "disgust", "fear", "joy", "neutral", "sadness", "surprise"];
+const ICON = { anger: "😠", disgust: "🤢", fear: "😨", joy: "😊", neutral: "😐", sadness: "😢", surprise: "😮" };
+const $ = id => document.getElementById(id);
+$("text").value = EX[0];
+document.querySelectorAll(".ex").forEach(e => e.onclick = () => { $("text").value = EX[+e.dataset.i]; run(); });
+let clf;
+async function run() {
+  if (!clf) return;
+  $("go").disabled = true; const t0 = performance.now();
+  let out = await clf($("text").value, { top_k: null }); if (Array.isArray(out[0])) out = out[0];
+  const p = Object.fromEntries(out.map(o => [o.label, o.score]));
+  const top = out.reduce((a, b) => (b.score > a.score ? b : a));
+  $("verdict").textContent = `${ICON[top.label] || ""} ${top.label} (${(top.score * 100).toFixed(0)}%)`;
+  $("bars").innerHTML = L.map(l => `<div class="bar"><span>${l}</span><div style="width:${((p[l] || 0) * 300).toFixed(0)}px;background:var(--accent)"></div><b>${((p[l] || 0) * 100).toFixed(1)}%</b></div>`).join("");
+  $("status").textContent = `${(performance.now() - t0).toFixed(0)} ms`; $("go").disabled = false;
+}
+$("go").onclick = run;
+(async () => {
+  try {
+    clf = await pipeline("text-classification", MODEL, { dtype: "q8",
+      progress_callback: x => { if (x.status === "progress" && x.file.endsWith(".onnx")) $("status").textContent = `Downloading model… ${x.progress.toFixed(0)}%`; } });
+    $("go").disabled = false; $("go").textContent = "Analyse"; $("status").textContent = "Model ready (running locally)."; run();
+  } catch (e) { $("status").textContent = "Failed to load model: " + e; }
+})();
+</script></body></html>
