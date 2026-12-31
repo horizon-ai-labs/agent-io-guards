@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Multilingual NER</title>
+<style>
+ :root{--bg:#fafafa;--fg:#1a1a1a;--muted:#666;--card:#fff;--border:#ddd;--hl:#fde68a;--accent:#3b5bdb}
+ @media (prefers-color-scheme: dark){:root{--bg:#111;--fg:#eee;--muted:#aaa;--card:#1b1b1b;--border:#333;--hl:#7c5e10;--accent:#748ffc}}
+ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+ textarea{width:100%;min-height:170px;font:14px/1.4 ui-monospace,monospace;padding:.6rem;box-sizing:border-box;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:8px}
+ button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;font-size:15px;cursor:pointer} button:disabled{opacity:.5}
+ .out{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.6rem;min-height:3rem}
+ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px} mark small{font-size:10px;opacity:.75;margin-left:3px}
+ .ex{display:inline-block;margin:.2rem .3rem .2rem 0;padding:.2rem .6rem;border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:13px;background:var(--card)}
+ .muted{color:var(--muted)}
+</style></head><body>
+<h1>🔎 Multilingual NER</h1>
+<p class="muted">Finds people (PER), organizations (ORG), locations (LOC) and other names (MISC: nationalities, events, products, works) in 61 languages.
+It runs <a href="https://huggingface.co/Horizon-Labs/multilingual-ner-small">multilingual-ner-small</a> entirely in your browser, so nothing is
+uploaded. The first run downloads about 270 MB, which is then cached.</p>
+<div><span class="ex" data-i="0">English</span><span class="ex" data-i="1">Español</span><span class="ex" data-i="2">中文</span><span class="ex" data-i="3">हिन्दी</span><span class="ex" data-i="4">Українська</span><span class="ex" data-i="5">日本語</span></div>
+<textarea id="text"></textarea>
+<p><button id="go" disabled>Loading model…</button> <span class="muted" id="status"></span></p>
+<h3>Detected</h3><div class="out" id="hl"></div>
+<p class="muted">The labels were learned from open-weight LLMs, so expect some mistakes. Measured accuracy per language is on the
+<a href="https://huggingface.co/Horizon-Labs/multilingual-ner-small">model card</a>. The larger
+<a href="https://huggingface.co/Horizon-Labs/multilingual-ner-base">multilingual-ner-base</a> is more accurate.</p>
+<script type="module">
+import { AutoTokenizer, AutoModelForTokenClassification } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+const MODEL = "Horizon-Labs/multilingual-ner-small", MAX = 512;
+const EX = [
+ "Angela Merkel met Emmanuel Macron in Paris to discuss the European Union. Siemens and Airbus shares rose in Frankfurt.",
+ "El Real Madrid fichó al delantero brasileño Vinícius Júnior, que llegó desde el Flamengo de Río de Janeiro.",
+ "李华在北京大学学习中文，毕业后加入了华为公司。",
+ "अमिताभ बच्चन का जन्म इलाहाबाद में हुआ था और वे मुंबई में रहते हैं।",
+ "Володимир Зеленський зустрівся з представниками НАТО у Брюсселі.",
+ "山田太郎さんはトヨタ自動車に勤めていて、大阪に住んでいます。"];
+const $ = id => document.getElementById(id);
+$("text").value = EX[0];
+document.querySelectorAll(".ex").forEach(e => e.onclick = () => { $("text").value = EX[+e.dataset.i]; run(); });
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let tok, model;
+function spansFrom(text, enc, logits, id2label) {
+  const [_, L, C] = logits.dims, data = logits.data, offs = enc.offsets;
+  const out = [];
+  for (let i = 0; i < L; i++) {
+    const [s, e] = offs[i]; if (s === e) continue;
+    let best = 0, bv = -1e9; for (let c = 0; c < C; c++) { const v = data[i * C + c]; if (v > bv) { bv = v; best = c; } }
+    const lab = id2label[best]; if (lab === "O") continue;
+    const type = lab.slice(2), last = out[out.length - 1];
+    if (last && last.type === type && !/[A-Za-z]/.test(text.slice(last.end, s)) && s - last.end <= 3 && !lab.startsWith("B-") || (last && last.type === type && s <= last.end + 1 && lab.startsWith("I-"))) last.end = e;
+    else out.push({ type, start: s, end: e });
+  }
+  for (const sp of out) { while (sp.start < sp.end && /\s/.test(text[sp.start])) sp.start++; }
+  return out;
+}
+function offsetsOf(text, ids) {
+  // character offsets per token: decode incrementally (transformers.js has no offset_mapping)
+  const offs = []; let pos = 0;
+  for (const id of ids) {
+    const piece = tok.decode([id], { skip_special_tokens: true });
+    if (!piece) { offs.push([pos, pos]); continue; }
+    const p = piece.replace(/^ /, ""); const i = text.indexOf(p, pos);
+    if (i < 0) { offs.push([pos, pos]); continue; }
+    const s = piece.startsWith(" ") && i > 0 && text[i - 1] === " " ? i - 1 : i;
+    offs.push([s, i + p.length]); pos = i + p.length;
+  }
+  return offs;
+}
+async function run() {
+  if (!model) return;
+  $("go").disabled = true; const t0 = performance.now();
+  const text = $("text").value;
+  const enc = await tok(text, { truncation: true, max_length: MAX });
+  const ids = Array.from(enc.input_ids.data, Number);
+  const { logits } = await model(enc);
+  const offs = offsetsOf(text, ids), spans = spansFrom(text, { offsets: offs }, logits, model.config.id2label);
+  // text after the first MAX tokens was not scanned: say so
+  const end = ids.length < MAX ? text.length : Math.max(...offs.map(o => o[1]));
+  const note = end < text.length ? `\n[not scanned: the remaining ${text.length - end} characters]` : "";
+  let hl = "", pos = 0;
+  for (const s of spans) {
+    hl += esc(text.slice(pos, s.start)) + `<mark>${esc(text.slice(s.start, s.end))}<small>${s.type}</small></mark>`; pos = s.end;
+  }
+  hl += esc(text.slice(pos, end) + note);
+  $("hl").innerHTML = hl;
+  $("status").textContent = `${spans.length} entities, ${(performance.now() - t0).toFixed(0)} ms${note ? `, first ${MAX} tokens only` : ""}`;
+  $("go").disabled = false;
+}
+$("go").onclick = run;
+(async () => {
+  try {
+    tok = await AutoTokenizer.from_pretrained(MODEL);
+    model = await AutoModelForTokenClassification.from_pretrained(MODEL, { dtype: "q8",
+      progress_callback: x => { if (x.status === "progress" && x.file.endsWith(".onnx")) $("status").textContent = `Downloading model… ${x.progress.toFixed(0)}%`; } });
+    $("go").disabled = false; $("go").textContent = "Find entities"; $("status").textContent = "Model ready (running locally)."; run();
+  } catch (e) { $("status").textContent = "Failed to load model: " + e; }
+})();
+</script></body></html>

@@ -1,136 +1,56 @@
-"""Model card for Horizon-Labs/multilingual-ner-{small,base}.
-python release/ner/make_ner_card.py SIZE RELEASE_DIR OURS_EVAL.json OTHER_SIZE_EVAL.json|- BASELINES.json TEACHER.json SEEDS_TEXT STATS.json OUT"""
+"""Model card for Horizon-Labs/multilingual-ner-{small,base} (v1.0, second NER attempt).   python release/ner/make_ner_card.py SIZE RELEASE_DIR OUT
+Numbers come from release/evals/ner_v2_{small,base}.json (both seeds), ner_uner_test_baselines.json, ner_baselines.json and ner_v2_data_stats.json."""
 import json, os, sys
 
-size, rd, ours_f, other_f, bl_f, te_f, seeds, st_f, out = sys.argv[1:10]
-other = "base" if size == "small" else "small"
+size, rd, out = sys.argv[1:4]; other = "base" if size == "small" else "small"
 REPO, OTHER = f"Horizon-Labs/multilingual-ner-{size}", f"Horizon-Labs/multilingual-ner-{other}"
-PARAMS = {"small": "141M", "base": "308M"}
-first = lambda f: list(json.load(open(f)).values())[0]
-me, bl, te, st = first(ours_f), json.load(open(bl_f)), json.load(open(te_f)), json.load(open(st_f))
-ot = first(other_f) if other_f != "-" else None
-oc = json.load(open(f"{rd}/onnx_check.json")) if os.path.exists(f"{rd}/onnx_check.json") else {}
-f3 = lambda x: "—" if x is None else f"{x:.3f}"
-BL = [("dslim/bert-base-NER", "108M", "MIT", "English (CoNLL-2003)"),
-      ("Davlan/xlm-roberta-base-ner-hrl", "278M", "AFL-3.0", "10 languages (incl. CoNLL-2003); PER/ORG/LOC/DATE"),
-      ("Davlan/bert-base-multilingual-cased-ner-hrl", "177M", "AFL-3.0", "10 languages; PER/ORG/LOC/DATE"),
-      ("Babelscape/wikineural-multilingual-ner", "177M", "CC-BY-NC-SA-4.0", "9 languages; trained on WikiNEuRal (in-domain)")]
-link = lambda m: f"[{m}](https://huggingface.co/{m})"
-row = lambda name, lic, r, note: f"| {name} | {lic} | {f3(r['_conll'])} | {f3(r['_wikineural'])} | {f3(r['_wikiann'])} | {note} |"
-rows = [row(f"**this model** ({PARAMS[size]})", "Apache-2.0", me, "47 training languages")] + \
-       ([row(f"{link(OTHER)} ({PARAMS[other]})", "Apache-2.0", ot, "")] if ot else []) + \
-       [row(f"{link(m)} ({p})", lic, bl[m], note) for m, p, lic, note in BL] + \
-       [row("Qwen3.8-27B (our teacher, prompted; 300 sentences per set)", "Apache-2.0", te, "27B LLM, for reference")]
-main = "\n".join(["| model | licence | CoNLL-2003 (English) | WikiNEuRal (9 languages) | WikiANN (31 languages, PER/ORG/LOC) | note |",
-                  "|---|---|---|---|---|---|"] + rows)
-ahead = {k: [m.split("/")[1] for m, *_ in BL if bl[m][k] > me[k]] for k in ["_conll", "_wikineural", "_wikiann"]}
-LN = dict(ar="Arabic", bg="Bulgarian", bn="Bengali", cs="Czech", da="Danish", de="German", el="Greek", en="English", es="Spanish", fa="Persian",
-          fi="Finnish", fr="French", he="Hebrew", hi="Hindi", hu="Hungarian", id="Indonesian", it="Italian", ja="Japanese", ko="Korean", nl="Dutch",
-          pl="Polish", pt="Portuguese", ro="Romanian", ru="Russian", sv="Swedish", sw="Swahili", th="Thai", tr="Turkish", uk="Ukrainian",
-          vi="Vietnamese", zh="Chinese")
-D = "Davlan/xlm-roberta-base-ner-hrl"
-wa = sorted(k for k in me if k.startswith("wikiann_"))
-per = "\n".join(["| WikiANN language | this model | xlm-roberta-base-ner-hrl |", "|---|---|---|"] +
-                [f"| {LN.get(k[8:], k[8:])} | {f3(me[k]['f1'])} | {f3(bl[D][k]['f1'])} |" for k in wa])
-wn = "\n".join(["| WikiNEuRal language | this model | xlm-roberta-base-ner-hrl | wikineural-multilingual-ner (in-domain) |", "|---|---|---|---|"] +
-               [f"| {LN.get(k[11:], k[11:])} | {f3(me[k]['f1'])} | {f3(bl[D][k]['f1'])} | {f3(bl['Babelscape/wikineural-multilingual-ner'][k]['f1'])} |"
-                for k in sorted(x for x in me if x.startswith("wikineural_"))])
-q = oc.get("model_quantized.onnx", {})
-onnx = (f"`onnx/model_quantized.onnx` (int8 embeddings, {q.get('mb', 0):.0f} MB) predicts the same tag as fp32 for "
-        f"{100 * q.get('token_agreement', 0):.2f}% of tokens on held-out text.") if q else ""
-ent = st["entities"]
+P = {"small": "141M", "base": "308M"}; J = lambda f: json.load(open(f"release/evals/{f}.json"))
+R, O, U, B, st = J(f"ner_v2_{size}"), J(f"ner_v2_{other}"), J("ner_uner_test_baselines"), J("ner_baselines"), J("ner_v2_data_stats")
+me, ot = R["seed0"], O["seed0"]; mean2 = lambda k: (R["seed0"][k] + R["seed1"][k]) / 2; f3 = lambda x: "–" if x is None else f"{x:.3f}"
+link = lambda m: f"[{m.split('/')[1]}](https://huggingface.co/{m})"
+BL = [("Davlan/xlm-roberta-large-ner-hrl", "560M", "AFL-3.0"), ("Davlan/xlm-roberta-base-ner-hrl", "278M", "AFL-3.0"), ("Davlan/bert-base-multilingual-cased-ner-hrl", "178M", "AFL-3.0"),
+      ("Davlan/distilbert-base-multilingual-cased-ner-hrl", "135M", "AFL-3.0"), ("Babelscape/wikineural-multilingual-ner", "178M", "CC-BY-NC-SA-4.0"), ("dslim/bert-base-NER", "108M", "MIT, English only")]
+row = lambda n, p, lic, a, b: f"| {n} | {p} | {lic} | {f3(a.get('_uner'))} | {f3(b.get('_conll'))} | {f3(b.get('_wikineural'))} | {f3(b.get('_wikiann'))} |"
+rows = [row(f"**this model ({size})**", P[size], "Apache-2.0", me, me), row(link(OTHER), P[other], "Apache-2.0", ot, ot)] + [row(link(m), p, lic, U[m], B.get(m, {})) for m, p, lic in BL]
+main = "\n".join(["| Model | Parameters | Licence | Universal NER (29 sets, human) | CoNLL-2003 (English) | WikiNEuRal (9 languages) | WikiANN (31 languages) |", "|---|---:|---|---:|---:|---:|---:|"] + rows)
+LN = dict(cs="Czech", da="Danish", de="German", el="Greek", en="English", he="Hebrew", hr="Croatian", id="Indonesian", ja="Japanese", ko="Korean", nno="Norwegian Nynorsk", nob="Norwegian Bokmål", pt="Portuguese",
+          qaf="Maghrebi Arabic in Latin script", ru="Russian", sk="Slovak", sl="Slovenian", sq="Albanian", sr="Serbian", sv="Swedish", zh="Chinese")
+XL, WN, DS = U["Davlan/xlm-roberta-large-ner-hrl"], U["Babelscape/wikineural-multilingual-ner"], U["dslim/bert-base-NER"]
+sets = sorted((k for k, v in me.items() if k.startswith("uner_") and k != "uner_dev" and v["gold"] >= 100 and "gsdsimp" not in k), key=lambda k: (LN[k.split("_")[-1]], k)); assert len(sets) == 29
+per = "\n".join(["| Language | Treebank | Entities | this model | xlm-roberta-large-ner-hrl | wikineural-multilingual-ner | bert-base-NER |", "|---|---|---:|---:|---:|---:|---:|"] +
+                [f"| {LN[k.split('_')[-1]]} | {'_'.join(k.split('_')[1:-1])} | {me[k]['gold']} | {f3(me[k]['f1'])} | {f3(XL[k]['f1'])} | {f3(WN[k]['f1'])} | {f3(DS[k]['f1'])} |" for k in sets])
+lost = [k for k in sets if XL[k]["f1"] > me[k]["f1"]]; e = st["entities"]
+oc = json.load(open(f"{rd}/onnx_check.json")); q = oc["model_quantized.onnx"]; en = [k for k in sets if k.endswith("_en")]
+GATE = dict(small="CoNLL-2003 F1 of .82", base="CoNLL-2003 F1 of .84")[size]
 
-card = f"""---
+open(out, "w").write(f"""---
 license: apache-2.0
-language:
-- multilingual
-- en
-- de
-- fr
-- es
-- pt
-- it
-- nl
-- pl
-- ru
-- uk
-- cs
-- ro
-- bg
-- sv
-- da
-- 'no'
-- fi
-- hu
-- el
-- tr
-- ar
-- he
-- fa
-- ur
-- hi
-- bn
-- ta
-- te
-- mr
-- zh
-- ja
-- ko
-- vi
-- th
-- id
-- ms
-- tl
-- sw
-- yo
-- ca
-- sr
-- hr
-- sk
-- sl
-- lt
-- lv
-- et
+language: [en, af, ar, az, bg, bn, bs, ca, ceb, cs, da, de, el, es, et, eu, fa, fi, fil, fr, gl, he, hi, hr, hu, hy, id, is, it, ja, ka, kk, ko, lt, lv, mk, ml, mr, ms, nb, nl, nn, pl, pt, ro, ru, sk, sl, sq, sr, sv, sw, ta, te, th, tr, uk, ur, vi, yo, zh]
 library_name: transformers
 pipeline_tag: token-classification
 base_model: jhu-clsp/mmBERT-{size}
 datasets:
 - HuggingFaceFW/fineweb-2
 - HuggingFaceFW/fineweb
-tags:
-- ner
-- named-entity-recognition
-- token-classification
-- multilingual
-- modernbert
-- mmbert
-- onnx
-- transformers.js
+tags: [ner, named-entity-recognition, token-classification, multilingual, modernbert, mmbert, onnx, transformers.js]
 widget:
 - text: "Angela Merkel met Emmanuel Macron in Paris to discuss the European Union."
-  example_title: "English"
 - text: "El Real Madrid fichó al delantero brasileño Vinícius Júnior."
-  example_title: "Spanish"
 - text: "李华在北京大学学习中文。"
-  example_title: "Chinese"
-- text: "Die Deutsche Bahn eröffnet einen neuen Bahnhof in Stuttgart."
-  example_title: "German"
 ---
 
-# Multilingual NER ({size}, {PARAMS[size]}): PER, ORG, LOC, MISC
+# Multilingual NER {size} ({P[size]}): people, organizations, locations and other names
 
-A named-entity recognizer for **people (PER), organizations (ORG), locations (LOC) and other names (MISC)** in 47
-languages, using the CoNLL label set (IOB tags: `B-PER`, `I-PER`, ...). It is a multilingual, Apache-2.0
-alternative to [dslim/bert-base-NER](https://huggingface.co/dslim/bert-base-NER) built on
-[mmBERT-{size}](https://huggingface.co/jhu-clsp/mmBERT-{size}). It was trained on openly licensed web text labelled by an
-Apache-2.0 LLM, so it has no non-commercial dataset restrictions. ONNX files for CPU and the browser (transformers.js) are
-included.
-{(("A larger, more accurate version is available as " if size == "small" else "A smaller, faster version is available as ") + link(OTHER) + ".") if ot else ""}
+Finds **PER, ORG, LOC and MISC** entities in 61 languages. The labels are those of
+[bert-base-NER](https://huggingface.co/dslim/bert-base-NER) (`B-PER`, `I-PER`, ...), so it can replace that model without code changes.
 
-- MISC covers nationalities and languages ("German"), events, products, works and laws.
-- Works on raw text with the `token-classification` pipeline and `aggregation_strategy="simple"`, in any script
-  (no word segmentation needed for Chinese, Japanese or Thai).
-- {onnx}
+- **Apache-2.0**, trained on openly licensed web text with labels from open-weight LLMs. No non-commercial training data.
+- **{f3(me['_uner'])} mean F1 on Universal NER**, 29 human-annotated test sets that neither this model nor the baselines were trained on. The best baseline we
+  tested, xlm-roberta-large-ner-hrl (560M), gets {f3(XL['_uner'])}.
+- Raw text in, character offsets out. No word segmentation needed for Chinese, Japanese or Thai.
+- ONNX files for CPU and the browser. The int8 file ({q['mb']:.0f} MB) gives the same tag as the full model for {100 * q['token_agreement']:.2f}% of tokens.
+
+If your text is English newswire, bert-base-NER is better: it scores {f3(B['dslim/bert-base-NER']['_conll'])} on CoNLL-2003, its own training domain, against {f3(me['_conll'])} here.
 
 ## Usage
 
@@ -138,59 +58,59 @@ included.
 from transformers import pipeline
 
 ner = pipeline("token-classification", model="{REPO}", aggregation_strategy="simple")
-ner("Angela Merkel met Emmanuel Macron in Paris to discuss the European Union.")
-# [{{'entity_group': 'PER', 'word': 'Angela Merkel', ...}}, {{'entity_group': 'PER', 'word': 'Emmanuel Macron', ...}},
-#  {{'entity_group': 'LOC', 'word': 'Paris', ...}}, {{'entity_group': 'ORG', 'word': 'European Union', ...}}]
+text = "Angela Merkel met Emmanuel Macron in Paris to discuss the European Union."
+for e in ner(text):
+    print(e["entity_group"], text[e["start"]:e["end"]].strip(), round(float(e["score"]), 2))
 ```
+
+The start offset of an entity can include the space before it, hence the `strip()`. For long documents, split the text into overlapping passages of up to 512 tokens, the longest windows used in training.
 
 transformers.js:
 
 ```js
 import {{ pipeline }} from "@huggingface/transformers";
 const ner = await pipeline("token-classification", "{REPO}", {{ dtype: "q8" }});
-console.log(await ner("Die Deutsche Bahn eröffnet einen neuen Bahnhof in Stuttgart.", {{ aggregation_strategy: "simple" }}));
+console.log(await ner("Die Deutsche Bahn eröffnet einen neuen Bahnhof in Stuttgart."));
 ```
+
+Try it in the browser: [demo](https://huggingface.co/spaces/Horizon-Labs/multilingual-ner).
 
 ## Evaluation
 
-Entity-level micro F1 (exact span and type) on public NER test sets, used only for evaluation. Every model reads the
-same sentences as plain text, through the same script (`code/`). Labels a set does not annotate are ignored (WikiANN
-has no MISC), and other types such as DATE are mapped to O.
+Entity-level F1 (exact span and type). All models read the same raw sentences through the same script (`code/ner/eval_ner.py`). Entity types a set does not annotate are ignored.
 
 {main}
 
-- The table shows the released checkpoint. Means over {seeds}.
-- Models ahead of this one: CoNLL-2003: {", ".join(ahead["_conll"]) or "none"}; WikiNEuRal: {", ".join(ahead["_wikineural"]) or "none"};
-  WikiANN: {", ".join(ahead["_wikiann"]) or "none"}. dslim/bert-base-NER and the Davlan models were trained on CoNLL-2003
-  itself, and wikineural-multilingual-ner on WikiNEuRal, so those comparisons are in-domain for them. Our model has seen
-  no data from these benchmarks.
-- WikiANN annotations are automatic (derived from Wikipedia links), and their boundary conventions differ from CoNLL's, so
-  every model scores lower there.
+- **Universal NER** (people, organizations and locations; human annotation on Universal Dependencies treebanks): mean over the 29 test sets with at least 100 entities. This is the main test. We used its
+  *development* splits to choose teachers and settings, and ran the test splits once.
+- **CoNLL-2003**: bert-base-NER and the xlm-r and mBERT hrl models were trained on it. We were not.
+- **WikiNEuRal** and **WikiANN**: automatic annotation from Wikipedia. wikineural-multilingual-ner was trained on WikiNEuRal, so its {f3(B['Babelscape/wikineural-multilingual-ner']['_wikineural'])} there is in-domain.
+- "–": not measured.
+- The table shows the released checkpoint (seed 0). Means over two seeds: {f3(mean2('_uner'))} / {f3(mean2('_conll'))} / {f3(mean2('_wikineural'))} / {f3(mean2('_wikiann'))}.
+- An earlier version (October 2026) missed the release thresholds we had set and was not published. This version was trained with better teachers and judged by thresholds written before it was trained: Universal NER at least
+  {'.793' if size == 'small' else '.809'}, and no loss on the older sets. It passes those. It still misses one October threshold, a {GATE}.
 
-Per language:
-
-{wn}
+### Universal NER by test set
 
 {per}
 
+xlm-roberta-large-ner-hrl is ahead of this model on {len(lost)} of the 29 sets.
+
 ## Training
 
-- **Text**: {st['n_train']:,} web passages (2-6 sentences) in 47 languages from
-  [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-BY).
-- **Labels**: Qwen3.8-27B (Apache-2.0) listed the named entities of each passage with CoNLL-style guidelines and examples
-  (`code/ner/teacher_ner.py`). We chose that prompt over a simpler one on the benchmarks' *validation* splits. The entity
-  strings were aligned back to character spans ({ent.get('PER', 0):,} PER, {ent.get('ORG', 0):,} ORG, {ent.get('LOC', 0):,} LOC,
-  {ent.get('MISC', 0):,} MISC).
-- **Model**: mmBERT-{size} token classifier (IOB tags), 3 epochs, max 384 tokens per window.
-- Code: `code/` in this repository.
+- **Text**: {st['n_in'] - st['removed_eval_overlap']:,} web passages from [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) and [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) (ODC-BY), 61 languages. We removed
+  {st['removed_eval_overlap']:,} passages that overlap an evaluation sentence.
+- **Labels**: majority vote of open-weight LLMs with MIT or Apache-2.0 licences: Qwen4-35B-A3B (three samples with reasoning), Inkling-2-Small and DeepSeek V4.1 Flash. 208,485 passages have labels from all three, 66,802 from two, and the
+  rest from one. On samples of the Universal NER development sets, their vote reaches about .82 F1. The models trained on it reach {'.79' if size == 'small' else '.80–.81'} on the full development sets.
+- **Augmentation**: each passage is also split into sentences, most of them with the punctuation set off by spaces as in tokenized corpora. {st['train']:,} training rows.
+- **Model**: mmBERT-{size} with a token-classification head, 2 epochs.
+- The code is in `code/`. The labelled passages are not published.
 
 ## Limitations
 
-- The labels come from an LLM, so the model inherits its boundary and type decisions, which sometimes differ from a
-  given dataset's guidelines (e.g. whether titles, articles or inflections are part of a name).
-- Lower accuracy in languages and domains that are rare in web text (see the per-language tables).
-- Only these four types. For personal data such as emails, phone numbers and IDs, use our
-  [pii-redactor](https://huggingface.co/Horizon-Labs/pii-redactor-small).
-"""
-open(out, "w").write(card)
-print("written", out, len(card))
+- Entity boundaries and types follow the teachers' guidelines. They can differ from yours, for example on titles, nationalities (MISC here) or inflected names.
+- Weakest test sets: Maghrebi Arabic in Latin script ({f3(me['uner_qaf_arabizi_qaf']['f1'])}), Hebrew ({f3(me['uner_he_htb_he']['f1'])}) and Greek ({f3(me['uner_el_gdt_el']['f1'])}). Many training languages, among them Hindi, Swahili and Tamil, have no human-annotated test here.
+- MISC is a loose class (nationalities, languages, events, products, works, laws). Universal NER does not test it.
+- Four types only. For emails, phone numbers, IDs and other personal data, use [pii-redactor-{size}](https://huggingface.co/Horizon-Labs/pii-redactor-{size}).
+""")
+print("written", out, "lost", lost)

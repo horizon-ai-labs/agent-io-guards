@@ -7,6 +7,7 @@ All models are Apache-2.0, multilingual (mmBERT backbones) and ship ONNX / trans
 |---|---|---|
 | Prompt Injection Guard (small 141M, base 308M, large 568M) | direct + indirect prompt-injection / jailbreak detection | [small](https://huggingface.co/Horizon-Labs/prompt-injection-guard-small) · [base](https://huggingface.co/Horizon-Labs/prompt-injection-guard-base) · [large](https://huggingface.co/Horizon-Labs/prompt-injection-guard-large) |
 | PII Redactor (small 141M, base 308M) | PII and secrets detection (29 entity types, 30+ languages) | [small](https://huggingface.co/Horizon-Labs/pii-redactor-small) · [base](https://huggingface.co/Horizon-Labs/pii-redactor-base) |
+| Multilingual NER (small 141M, base 308M) | people, organizations, locations and other names in 61 languages; bert-base-NER labels | [small](https://huggingface.co/Horizon-Labs/multilingual-ner-small) · [base](https://huggingface.co/Horizon-Labs/multilingual-ner-base) |
 | Hallucination Guard (small 141M, base 308M) | groundedness: is a response supported by its source? (multilingual) | [small](https://huggingface.co/Horizon-Labs/hallucination-guard-small) · [base](https://huggingface.co/Horizon-Labs/hallucination-guard-base) |
 | Content Safety Guard (small 141M, base 308M) | unsafe prompts and LLM responses, 15 harm categories (multilingual; distilled from Qwen3Guard-Gen-8B) | [small](https://huggingface.co/Horizon-Labs/content-safety-guard-small) · [base](https://huggingface.co/Horizon-Labs/content-safety-guard-base) |
 | Language Detection (small 141M) | language identification for 183 languages, robust on short strings | [small](https://huggingface.co/Horizon-Labs/language-detection-small) |
@@ -53,8 +54,10 @@ browser demos for [injection](https://huggingface.co/spaces/Horizon-Labs/prompt-
   reranking evaluation incl. querying a bge-m3 index), sentence-transformers packaging.
 - `tox/`: toxicity data (Civil Comments + Qwen translations with carried-over soft labels), multi-label training, and
   evaluation on Civil Comments and TextDetox.
-- `ner/`, `gib/`: multilingual NER (Qwen span labels) and gibberish detection experiments. Neither was released: both
-  missed their pre-set quality gates (see the code comments for the evaluation protocol).
+- `ner/`: multilingual NER: FineWeb-2 passages labelled by open-weight LLM teachers, token-classification training, and evaluation on Universal
+  NER, CoNLL-2003, WikiNEuRal and WikiANN. The October version missed its thresholds; the version released in December 2026 passed new ones.
+- `gib/`: gibberish detection experiments (not released: the models missed their pre-set quality gate).
+- `web/`: detector for prompt injections in web pages (in development, not released).
 - `scam/`: multilingual phishing / scam / spam detector (evals, Qwen teacher, synthetic message generator, training, release).
 - `fin/`: multilingual financial sentiment experiments (not released: the models missed their pre-set FiQA quality bar).
 - `punct/`: punctuation restoration (88 languages): normalisation, training windows from FineWeb-2, FLORES/TED/Europarl evals,

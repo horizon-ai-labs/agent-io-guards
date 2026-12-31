@@ -1,0 +1,14 @@
+{
+ "n_in": 935373,
+ "eval_sentences": 63267,
+ "removed_eval_overlap": 1807,
+ "train": 4144337,
+ "val": 18890,
+ "entities": {
+  "MISC": 2474444,
+  "LOC": 2497518,
+  "PER": 1679561,
+  "ORG": 1788671
+ },
+ "n_lang": 62
+}
