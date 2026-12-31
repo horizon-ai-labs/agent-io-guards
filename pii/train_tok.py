@@ -5,10 +5,12 @@ Data: parquet with text, spans_json ([[start, end, LABEL], ...]); see pii/build_
 Metrics: entity-level exact-span F1 (micro, per label) and character-level redaction recall/precision
 (ignoring labels: what fraction of PII characters would be masked).
 """
-import argparse, json, os, random, time
+import argparse, json, os, random, sys, time
 from collections import defaultdict
 import numpy as np, pandas as pd, torch
 from transformers import AutoModelForTokenClassification, AutoTokenizer, get_cosine_schedule_with_warmup
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "train"))
+from windows import windows
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="jhu-clsp/mmBERT-small")
@@ -51,12 +53,9 @@ model = AutoModelForTokenClassification.from_pretrained(
 
 def encode(df, with_labels=True):
     """-> list of (ids, labels, offsets, doc_index) windows."""
-    enc = tok(df.text.tolist(), truncation=True, max_length=args.max_len, stride=args.stride,
-              return_overflowing_tokens=True, return_offsets_mapping=True)
     out = []
     spans = [json.loads(s) for s in df.spans_json]
-    for w, d in enumerate(enc["overflow_to_sample_mapping"]):
-        ids, offs = enc["input_ids"][w], enc["offset_mapping"][w]
+    for d, (ids, offs) in ((d, w) for d, t in enumerate(df.text) for w in windows(tok, t, args.max_len, args.stride)):
         lab = []
         sp = spans[d]
         for (s, e) in offs:

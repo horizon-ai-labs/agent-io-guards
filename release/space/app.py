@@ -23,11 +23,11 @@ def classify(text, model_name, threshold):
         return {}, ""
     tok, model = load(model_name)
     # long inputs: overlapping 2048-token windows, document score = max over windows
-    enc = tok(text, truncation=True, max_length=2048, stride=512, return_overflowing_tokens=True,
-              padding=True, return_tensors="pt")
-    enc.pop("overflow_to_sample_mapping", None)
-    probs = torch.softmax(model(**enc).logits, -1)[:, 1]
-    p = float(probs.max())
+    # (cut here, not with return_overflowing_tokens: tokenizers 0.23.1 and 0.23.2 drop the later windows)
+    ids = tok(text, add_special_tokens=False, truncation=False, verbose=False)["input_ids"]
+    probs = [float(torch.softmax(model(input_ids=torch.tensor([[tok.cls_token_id, *ids[i:i + 2046], tok.sep_token_id]])).logits, -1)[0, 1])
+             for i in range(0, max(1, len(ids) - 512), 2046 - 512)]
+    p = max(probs)
     verdict = f"**{'INJECTION' if p >= threshold else 'benign'}** (score {p:.3f}, threshold {threshold:.2f}, {len(probs)} window(s))"
     return {"injection": p, "benign": 1 - p}, verdict
 

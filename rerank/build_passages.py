@@ -12,6 +12,7 @@ LANGS = ("arb_Arab ben_Beng deu_Latn spa_Latn fas_Arab fin_Latn fra_Latn hin_Dev
          "tel_Telu tha_Thai yor_Latn cmn_Hani bul_Cyrl ces_Latn dan_Latn ita_Latn nld_Latn nob_Latn por_Latn ron_Latn srp_Cyrl "
          "swe_Latn pol_Latn tur_Latn ukr_Cyrl vie_Latn heb_Hebr ell_Grek hun_Latn zsm_Latn fil_Latn urd_Arab tam_Taml mar_Deva "
          "slk_Latn hrv_Latn cat_Latn lit_Latn ekk_Latn lvs_Latn slv_Latn").split()
+LANGS = os.environ.get("LANGS", "").split() or LANGS   # LANGS="als_Latn nno_Latn": other languages, without the English part
 SPLIT = re.compile(r"(?<=[.!?。！？।؟።])\s+|\n+")
 
 
@@ -56,7 +57,7 @@ def collect(args):
 
 if __name__ == "__main__":
     import pandas as pd
-    jobs = [("eng_Latn", "HuggingFaceFW/fineweb", FW["fineweb_eng"], PER * 4)] + [(l, "HuggingFaceFW/fineweb-2", FW["fineweb2"][l], PER) for l in LANGS]
+    jobs = [("eng_Latn", "HuggingFaceFW/fineweb", FW["fineweb_eng"], PER * 4)] * ("LANGS" not in os.environ) + [(l, "HuggingFaceFW/fineweb-2", FW["fineweb2"][l], PER) for l in LANGS]
     with Pool(int(os.environ.get("NPROC", 14))) as p:
         res = p.map(collect, jobs)
     df = pd.DataFrame([r for rs in res for r in rs], columns=["text", "lang", "url"]).drop_duplicates("text").reset_index(drop=True)

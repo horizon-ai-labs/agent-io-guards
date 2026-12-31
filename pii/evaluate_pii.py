@@ -7,21 +7,25 @@ Metrics (all ignore entity types, because every model has its own label set):
   redact_recall     share of must-redact characters (non-space) that the model masks
   redact_precision  share of masked characters that fall in any gold span (must or may)
   entity_recall     share of must-redact spans that are >= 90% covered
-Models run through transformers' token-classification pipeline (aggregation="simple", stride windows).
+Models run through transformers' token-classification pipeline (aggregation="simple") on overlapping windows (train/windows.py).
 """
-import argparse, json, os, re, time
+import argparse, json, os, re, sys, time
 from collections import defaultdict
 import numpy as np, torch
 from datasets import load_dataset
 from transformers import pipeline, AutoTokenizer
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "train"))
+from windows import windows
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--models", required=True)
-ap.add_argument("--out", required=True)
+ap.add_argument("--models", default="")
+ap.add_argument("--out", default="")
 ap.add_argument("--ours_data", default="")
 ap.add_argument("--max_docs", type=int, default=600)
 ap.add_argument("--sets", default="", help="comma list of benchmark names to run (default all)")
+ap.add_argument("--trust_remote_code", action="store_true")
 ap.add_argument("--save_preds", action="store_true")
+ap.add_argument("--dump", default="", help="only write the benchmarks to this directory (<name>.jsonl: text, must, may) and stop")
 args = ap.parse_args()
 
 
@@ -100,6 +104,13 @@ def bench():
             if cur: spans.append(tuple(cur))
             rows.append((t, [(a, b) for a, b, l in spans if l not in MAY], [(a, b) for a, b, l in spans if l in MAY]))
         B["tr_kvkk"] = rows
+    # test sets of the v2 release (pre-registered 2026-12-31): loaded only when named in --sets
+    if "de_syntriq" in args.sets.split(","):
+        d = [json.loads(l) for l in open(hd("syntriq/german-pii-benchmark", "test.jsonl", repo_type="dataset", revision="f8e92bab65d0fa8486f07d9fabdcd37fd971e493"))]   # Apache-2.0, German documents
+        B["de_syntriq"] = [(r["text"], [(x["start"], x["end"]) for x in r["entities"]], []) for r in d]
+    if "es_galerna" in args.sets.split(","):
+        d = [json.loads(l) for l in open(hd("galerna/spanish-business-pii-bench", "data/test.jsonl", repo_type="dataset", revision="c517ddc6a11ec8296ee4cc3f5046ccf120f88ebb"))]   # CC-BY-4.0, Spanish business documents
+        B["es_galerna"] = [(r["text"], [(x["start"], x["end"]) for x in r["spans"] if x["label"] != "ORG"], [(x["start"], x["end"]) for x in r["spans"] if x["label"] == "ORG"]) for r in d]
     # our own held-out sets (in-distribution for our model)
     if args.ours_data:
         import pandas as pd, glob
@@ -126,15 +137,21 @@ def score(text, must, may, pred):
 
 
 B = bench()
+if args.dump:
+    os.makedirs(args.dump, exist_ok=True)
+    for k, rows in B.items():
+        with open(f"{args.dump}/{k}.jsonl", "w") as f:
+            f.writelines(json.dumps(dict(text=t, must=[list(x) for x in m], may=[list(x) for x in y]), ensure_ascii=False) + "\n" for t, m, y in rows)
+    raise SystemExit
 results = json.load(open(args.out)) if os.path.exists(args.out) else {}
 for name in args.models.split(","):
     t0 = time.time()
     try:
-        tok = AutoTokenizer.from_pretrained(name, trust_remote_code=True)
+        tok = AutoTokenizer.from_pretrained(name, trust_remote_code=args.trust_remote_code)
         ml = tok.model_max_length if tok.model_max_length < 100000 else 512
         nlp = pipeline("token-classification", model=name, tokenizer=tok, aggregation_strategy="simple", device=0,
-                       trust_remote_code=True, stride=min(128, ml // 4), dtype=torch.bfloat16)
-        nlp.tokenizer.model_max_length = min(ml, 2048)
+                       trust_remote_code=args.trust_remote_code, dtype=torch.bfloat16)
+        size = min(ml, 2048)
     except Exception as e:
         print("LOAD FAIL", name, repr(e)[:400], flush=True)
         results[name] = {"error": repr(e)[:400]}
@@ -144,7 +161,10 @@ for name in args.models.split(","):
         acc = np.zeros(6); saved = []
         for text, must, may in rows:
             try:
-                ents = nlp(text)
+                ents = []
+                for _, o in windows(tok, text, size - 8, min(128, size // 4)):  # 8 spare tokens: a cut text can tokenize slightly longer
+                    o = [x for x in o if x[1] > x[0]]
+                    if o: ents += [dict(x, start=x["start"] + o[0][0], end=x["end"] + o[0][0]) for x in nlp(text[o[0][0]:o[-1][1]]) if x.get("start") is not None]
             except Exception as e:
                 print("predict fail", name, bname, repr(e)[:200], flush=True); ents = []
             pred = [(int(x["start"]), int(x["end"])) for x in ents if x.get("start") is not None

@@ -66,6 +66,14 @@ tags:
 - mmbert
 - onnx
 - transformers.js
+widget:
+- source_sentence: "How tall is the Eiffel Tower?"
+  sentences:
+  - "La tour Eiffel mesure 330 mètres."
+  - "Der Eiffelturm ist das höchste Bauwerk von Paris."
+  - "The Statue of Liberty is 93 metres tall."
+  - "Ich esse gern Pizza."
+  example_title: "Cross-lingual"
 ---
 
 # Multilingual Embedding (base, 308M) - bge-m3 compatible
@@ -127,7 +135,8 @@ candidates each. "Other" = ESCI (es, jp, us), RuBQ, T2Reranking, mMARCO-ja and A
 - The table shows the released checkpoint. Means over two training seeds: small own .817 / against a bge-m3 index .818; base own .822 / against a bge-m3 index .816.
 - Models ahead of this one (own embeddings): MIRACL: bge-m3; Wikipedia: none;
   other: bge-m3.
-- This is a reranking-style test over given candidate lists, not a full-corpus retrieval benchmark.
+- This is a reranking-style test over given candidate lists, not a full-corpus retrieval benchmark. Rerankers on the same test:
+  [leaderboard](https://huggingface.co/spaces/Horizon-Labs/multilingual-retrieval-leaderboard).
 
 ## Training
 

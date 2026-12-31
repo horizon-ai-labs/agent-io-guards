@@ -4,6 +4,7 @@ Windows over long contexts; a window without the answer (or an unanswerable ques
 selection: F1 on the validation split (held-out synthetic passages, never the evaluation sets), evaluated EVAL_EVERY steps."""
 import argparse, json, os, random, sys, time
 import numpy as np, pandas as pd, torch
+import tokenizers; assert tokenizers.__version__ not in ("0.23.1", "0.23.2"), "this tokenizers version drops overflow windows (train/windows.py)"
 from transformers import AutoModelForQuestionAnswering, AutoTokenizer, get_linear_schedule_with_warmup
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_qa import cap_q, predict, score

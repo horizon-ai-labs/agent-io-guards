@@ -4,7 +4,7 @@
 # (no --normalize). Our base is the control (must match its leaderboard row).
 set -eo pipefail
 cd $WORKSPACE; source scripts/env.sh; mkdir -p $OUTPUT_DIR/logs
-python -c "import torch; torch.zeros(1).cuda()" || { echo "GPU unusable on $(hostname)"; exit 4; }
+source scripts/gpu_ok.sh
 V2=$(dirname $OUTPUT_DIR)/65d4f827-c645-4a38-bf33-8d5ea76adb08/v2; G=$WORKSPACE/.gated
 EV=$V2/eval,$G/eval,$G/claim_public_only
 python train/evaluate.py --normalize --evals $EV --models $MODELS,Horizon-Labs/prompt-injection-guard-base --out $OUTPUT_DIR/eval_norm.json 2>&1 | grep --line-buffered -v "it/s\]" | tee $OUTPUT_DIR/logs/eval_norm.log

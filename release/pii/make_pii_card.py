@@ -143,6 +143,13 @@ tags:
 - mmbert
 - onnx
 - transformers.js
+widget:
+- text: "Hi, I'm Anna Müller. Mail anna.mueller@posteo.de or call +49 30 1234567. Card 4111 1111 1111 1111, exp 09/28, CVV 737."
+  example_title: Contact + card
+- text: "Bonjour, je m'appelle Jean Dupont, j'habite 12 rue de la Paix, 75002 Paris. IBAN FR76 3000 6000 0112 3456 7890 189."
+  example_title: French
+- text: "DATABASE_URL=postgres://admin:Sup3rS3cret!@10.0.4.17:5432/prod"
+  example_title: Secrets in config
 datasets:
 - ai4privacy/pii-masking-openpii-1.5m
 - nvidia/Nemotron-PII

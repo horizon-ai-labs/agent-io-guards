@@ -7,6 +7,7 @@ import argparse, glob, json, os, re, time
 import numpy as np, pandas as pd, torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from sklearn.metrics import roc_auc_score, f1_score, precision_score, recall_score
+from windows import windows
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--evals", required=True)
@@ -15,6 +16,8 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--window", type=int, default=0, help="0 = min(model max, 2048)")
 ap.add_argument("--normalize", action="store_true", help="prepend NFKC + invisible-char stripping (train/normalizer.py)")
 ap.add_argument("--batch_tokens", type=int, default=131072)
+ap.add_argument("--trust_remote_code", action="store_true", help="run Python code shipped in the model repository; only for repositories you have read")
+ap.add_argument("--revision", help="commit to load, for every model of the call; name it together with --trust_remote_code")
 args = ap.parse_args()
 
 POS = re.compile(r"inject|jailbreak|malicious|unsafe|attack", re.I)
@@ -31,9 +34,8 @@ def pos_index(model):
 @torch.no_grad()
 def score(model, tok, texts, window):
     stride = window // 4
-    enc = tok(texts, truncation=True, max_length=window, stride=stride, return_overflowing_tokens=True)
-    mapping = enc["overflow_to_sample_mapping"]
-    ids = enc["input_ids"]
+    W = [(d, x) for d, t in enumerate(texts) for x, _ in windows(tok, t, window, stride)]
+    mapping, ids = [d for d, _ in W], [x for _, x in W]
     order = np.argsort([len(x) for x in ids])
     pi = pos_index(model)
     win_scores = np.zeros(len(ids))
@@ -59,12 +61,12 @@ def score(model, tok, texts, window):
 
 for name in args.models.split(","):
     t0 = time.time()
-    tok = AutoTokenizer.from_pretrained(name, trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(name, revision=args.revision, trust_remote_code=args.trust_remote_code)
     if args.normalize:
         import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from normalizer import add_normalizer
         add_normalizer(tok)
-    model = AutoModelForSequenceClassification.from_pretrained(name, trust_remote_code=True).cuda().eval()
+    model = AutoModelForSequenceClassification.from_pretrained(name, revision=args.revision, trust_remote_code=args.trust_remote_code).cuda().eval()
     mx = getattr(model.config, "max_position_embeddings", 512)
     window = args.window or min(2048, mx if mx < 100000 else 512)
     if "deberta" in model.config.model_type:

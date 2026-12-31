@@ -9,15 +9,51 @@ from transformers import pipeline
 
 
 class PIIRedactor:
-    def __init__(self, model="Horizon-Labs/pii-redactor-small", device=None, threshold=0.5, labels=None):
-        self.nlp = pipeline("token-classification", model=model, aggregation_strategy="simple", device=device, stride=128)
+    def __init__(self, model="Horizon-Labs/pii-redactor-small", device=None, threshold=0.5, labels=None, window=2048, overlap=256):
+        self.nlp = pipeline("token-classification", model=model, aggregation_strategy="simple", device=device)
         self.threshold = threshold
         self.labels = set(labels) if labels else None
+        self.window, self.overlap = window, overlap
+
+    def _ranges(self, text):
+        """Character ranges of overlapping token windows that cover the whole text.
+
+        We cut the windows here instead of passing stride= to the pipeline: tokenizers 0.23.1 and 0.23.2 return only the start of
+        a long text (https://github.com/huggingface/tokenizers/issues/2091), and everything after it would stay unredacted.
+        """
+        offs = self.nlp.tokenizer(text, add_special_tokens=False, truncation=False, return_offsets_mapping=True, verbose=False)["offset_mapping"]
+        room = min(self.window, self.nlp.tokenizer.model_max_length) - 2
+        if len(offs) <= room:
+            return [(0, len(text))]
+        res, i = [], 0
+        while True:
+            last = i + room >= len(offs)
+            res.append((offs[i][0] if i else 0, len(text) if last else offs[i + room - 1][1]))
+            if last:
+                return res
+            i += room - self.overlap
+
+    def _raw(self, text):
+        """Model entities for the whole text, without overlaps."""
+        ents = []
+        for a, b in self._ranges(text):
+            ents += [dict(entity_group=e["entity_group"], start=int(e["start"]) + a, end=int(e["end"]) + a, score=float(e["score"])) for e in self.nlp(text[a:b])]
+        if self.labels is not None:
+            ents = [e for e in ents if e["entity_group"] in self.labels]
+        out = []
+        for e in sorted(ents, key=lambda e: (e["start"], -e["end"])):
+            if out and e["start"] < out[-1]["end"]:  # the same place seen by two windows: keep everything either of them marked
+                if e["end"] <= out[-1]["end"]:
+                    continue
+                if e["entity_group"] == out[-1]["entity_group"]:
+                    out[-1]["end"] = e["end"]; out[-1]["score"] = max(out[-1]["score"], e["score"])
+                    continue
+                e["start"] = out[-1]["end"]
+            out.append(e)
+        return out
 
     def entities(self, text):
-        raw = sorted(self.nlp(text), key=lambda e: e["start"])
-        if self.labels is not None:
-            raw = [e for e in raw if e["entity_group"] in self.labels]
+        raw = self._raw(text)
         # merge same-label pieces separated only by short spacing / punctuation (e.g. "+49 30 1234567")
         out = []
         for e in raw:

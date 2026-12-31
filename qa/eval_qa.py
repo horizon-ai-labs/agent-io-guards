@@ -7,6 +7,7 @@ both together ('_xm'); tydiqa_dev (in-domain for our model) and squad2_dev_en re
 best span (no 'no answer'), the usual way XQuAD/MLQA are scored since they contain no unanswerable questions."""
 import argparse, collections, glob, json, os, re, string, unicodedata
 import numpy as np, pandas as pd, torch
+import tokenizers; assert tokenizers.__version__ not in ("0.23.1", "0.23.2"), "this tokenizers version drops overflow windows (train/windows.py)"
 
 PUNCT = set(string.punctuation) | {"«", "»", "„", "“", "”", "‘", "’", "。", "，", "、", "！", "？", "：", "；", "（", "）", "《", "》", "「", "」", "¿", "¡", "।", "؟", "،"}
 CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯฀-๿]")

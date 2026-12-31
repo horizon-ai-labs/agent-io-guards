@@ -10,6 +10,7 @@ qs = json.load(open(f"{rd}/onnx_sweep.json")) if os.path.exists(f"{rd}/onnx_swee
 f3 = lambda x: "—" if x is None else f"{x:.3f}"
 JH, XT, TQ = "j-hartmann/emotion-english-distilroberta-base", "MilaNLProc/xlm-emo-t", "Qwen/Qwen3.8-27B (teacher, prompted)"
 BL = [(JH, "82M", "not stated", "English, same 7 labels"), ("j-hartmann/emotion-english-roberta-large", "355M", "not stated", "English, same 7 labels"),
+      ("michellejieli/emotion_text_classifier", "82M", "not stated", "English, same 7 labels"),
       (XT, "278M", "not stated", "4 labels only (anger, fear, joy, sadness): easier, not directly comparable"),
       ("Horizon-Labs/multilingual-emotions-base", "307M", "Apache-2.0", "our GoEmotions model, 28 labels grouped into the 6"),
       (TQ, "27B", "Apache-2.0", "our teacher, for reference")]
@@ -73,7 +74,8 @@ widget:
 
 Classifies the emotion a text expresses into Ekman's six basic emotions plus neutral: `anger`, `disgust`, `fear`, `joy`, `neutral`,
 `sadness`, `surprise`. These are the same seven labels, in the same order, as
-[{JH}](https://huggingface.co/{JH}), so it can replace that English model in existing code, now in about 35 languages.
+[{JH}](https://huggingface.co/{JH}) and [michellejieli/emotion_text_classifier](https://huggingface.co/michellejieli/emotion_text_classifier),
+so it can replace those English models in existing code, now in about 35 languages.
 Apache-2.0, 307M parameters ([mmBERT-base](https://huggingface.co/jhu-clsp/mmBERT-base) encoder), 8k-token context, ONNX included.
 Try it in the browser: [Multilingual Basic Emotions demo](https://huggingface.co/spaces/Horizon-Labs/multilingual-basic-emotions).
 For the 28 fine-grained GoEmotions labels use [multilingual-emotions-base](https://huggingface.co/Horizon-Labs/multilingual-emotions-base).
@@ -143,6 +145,7 @@ Evaluation code: `code/emo7/eval_emo7.py`.
 
 ## Changelog
 
+- **2026-12-12** (card only): michellejieli/emotion_text_classifier (same labels) added to the comparison.
 - **v1.0** (2026-12-11): first release.
 """
 open(out, "w").write(card); print(out, len(card))

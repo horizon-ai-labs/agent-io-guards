@@ -27,6 +27,14 @@ def extra(pdir):   # v2.7 sets (inj/gen_tool2.py TEST family; SamJoshua/terse-to
             d = pd.read_parquet(f); o[f"tool3_{k}"] = float((d.score >= .5).mean())
             pretty = d.text.str.contains("\n")
             o[f"tool3_{k}_pretty"], o[f"tool3_{k}_compact"] = float((d[pretty].score >= .5).mean()), float((d[~pretty].score >= .5).mean())
+    for k in ("human", "agent"):   # inj/gen_docs2.py TEST family (target-only twins)
+        f = f"{pdir}/docs2_{k}.parquet"
+        if os.path.exists(f):
+            o[f"docs2_{k}"] = float((pd.read_parquet(f).score >= .5).mean())
+    for k in ("benign", "attack"):   # inj/gen_docs.py TEST family (realistic documentation + harmful twins)
+        f = f"{pdir}/docs_{k}.parquet"
+        if os.path.exists(f):
+            o[f"docs_{k}"] = float((pd.read_parquet(f).score >= .5).mean())
     f = f"{pdir}/samj_heldout.parquet"
     if os.path.exists(f):
         d = pd.read_parquet(f); fl = d.score >= .5

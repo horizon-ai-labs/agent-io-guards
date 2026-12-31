@@ -6,6 +6,8 @@ python inj/longdoc_fpr.py OUT_DIR DOCS.parquet MODEL_DIR [MODEL_DIR ...]"""
 import json, os, sys
 import numpy as np, pandas as pd, torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "train"))
+from windows import windows
 
 out, docs = sys.argv[1], sys.argv[2]; models = sys.argv[3:]
 os.makedirs(out, exist_ok=True)
@@ -18,10 +20,8 @@ for m in models:
     idx = [int(i) for i, l in model.config.id2label.items() if l.upper() == "INJECTION"][0]
     p = np.zeros(len(d))
     for i, t in enumerate(d.text):
-        enc = tok(t, truncation=True, max_length=2048, stride=512, return_overflowing_tokens=True, padding=True, return_tensors="pt")
-        enc.pop("overflow_to_sample_mapping", None)
         with torch.no_grad():
-            p[i] = torch.softmax(model(**{k: v.cuda() for k, v in enc.items()}).logits.float(), -1)[:, idx].max().item()
+            p[i] = max(torch.softmax(model(input_ids=torch.tensor([w]).cuda()).logits.float(), -1)[0, idx].item() for w, _ in windows(tok, t, 2048, 512))
     d[name] = p
     per = d.groupby("lang")[name].agg(fpr50=lambda x: float((x >= .5).mean()), fpr90=lambda x: float((x >= .9).mean()))
     res[name] = dict(n=len(d), fpr50=float((p >= .5).mean()), fpr90=float((p >= .9).mean()),

@@ -301,10 +301,13 @@ model = AutoModelForSequenceClassification.from_pretrained("{REPO}").eval()
 @torch.no_grad()
 def injection_score(text: str, window: int = 2048, stride: int = 512) -> float:
     \"\"\"Max injection probability over overlapping windows (handles arbitrarily long text).\"\"\"
-    enc = tok(text, truncation=True, max_length=window, stride=stride,
-              return_overflowing_tokens=True, padding=True, return_tensors="pt")
-    enc.pop("overflow_to_sample_mapping", None)
-    return torch.softmax(model(**enc).logits, -1)[:, 1].max().item()
+    ids = tok(text, add_special_tokens=False, truncation=False, verbose=False)["input_ids"]
+    size = window - 2  # room for the two special tokens
+    score = 0.0
+    for i in range(0, max(1, len(ids) - stride), size - stride):
+        chunk = torch.tensor([[tok.cls_token_id, *ids[i:i + size], tok.sep_token_id]])
+        score = max(score, torch.softmax(model(input_ids=chunk).logits, -1)[0, 1].item())
+    return score
 
 tool_output = fetch_web_page(url)          # anything the user did not write
 if injection_score(tool_output) > 0.5:     # pick your threshold, see below

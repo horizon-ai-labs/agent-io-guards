@@ -1,7 +1,7 @@
 """Evaluate token-classification NER models on ner/evals.   python ner/eval_ner.py --models A,B --evals ner/evals --out R.json
 Words are given (is_split_into_words); each word gets the label of its first sub-token. Labels are mapped to IOB2 with
 PER/ORG/LOC/MISC (other types, e.g. DATE, -> O; types the set does not annotate -> O). Metric: entity-level micro F1
-(exact span and type), per set; family means _conll, _wikineural, _wikiann.
+(exact span and type), per set; family means _conll, _wikineural, _wikiann, _uner (ner/build_uner.py).
 """
 import argparse, glob, json, os
 import numpy as np, pandas as pd, torch
@@ -83,8 +83,10 @@ for spec in args.models.split(","):
                         seen.add(w); l = lab[pred[b, j]]; wl[w] = l if l == "O" or l[2:] in allowed else "O"
                 gold = spans(df.tags.iloc[s + b]); prd = spans(wl)
                 tp += len(gold & prd); fp += len(prd - gold); fn += len(gold - prd)
-        r[name] = dict(n=len(df), f1=float(2 * tp / (2 * tp + fp + fn)) if tp else 0.0, p=float(tp / max(1, tp + fp)), r=float(tp / max(1, tp + fn)))
-    fam = lambda p: [v["f1"] for k, v in r.items() if k.startswith(p)]
-    r["_conll"] = float(np.mean(fam("conll_"))); r["_wikineural"] = float(np.mean(fam("wikineural_"))); r["_wikiann"] = float(np.mean(fam("wikiann_")))
+        r[name] = dict(n=len(df), gold=tp + fn, f1=float(2 * tp / (2 * tp + fp + fn)) if tp else 0.0, p=float(tp / max(1, tp + fp)), r=float(tp / max(1, tp + fn)))
+    for p in ("conll", "wikineural", "wikiann", "uner"):   # uner: sets with >= 100 gold entities, without the simplified copy of zh_gsd
+        f = [v["f1"] for k, v in r.items() if k.startswith(p + "_") and (p != "uner" or (v["gold"] >= 100 and "gsdsimp" not in k))]
+        if f:
+            r["_" + p] = float(np.mean(f)); r[f"_{p}_sets"] = len(f)
     print(spec, {k: round(v, 4) for k, v in r.items() if k.startswith("_")}, flush=True)
     res[spec] = r; json.dump(res, open(args.out, "w"), indent=1)
