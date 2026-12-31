@@ -32,8 +32,8 @@ def mrr10(rels, scores):
 class CE:
     def __init__(self, spec):
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
-        self.tok = AutoTokenizer.from_pretrained(spec, trust_remote_code=True)
-        self.m = AutoModelForSequenceClassification.from_pretrained(spec, torch_dtype=torch.bfloat16, trust_remote_code=True).cuda().eval()
+        self.tok = AutoTokenizer.from_pretrained(spec)
+        self.m = AutoModelForSequenceClassification.from_pretrained(spec, torch_dtype=torch.bfloat16).cuda().eval()
 
     @torch.no_grad()
     def __call__(self, pairs):

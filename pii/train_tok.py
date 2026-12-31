@@ -41,7 +41,7 @@ if args.synth_repeat > 1:
     print("synthetic rows", len(syn), "x", args.synth_repeat, flush=True)
 if args.max_train:
     tr = tr.sample(min(len(tr), args.max_train), random_state=0)
-LABELS = sorted({l for s in pd.concat([tr, va]).spans_json for _, _, l in json.loads(s)})
+LABELS = sorted({l for s in pd.concat([tr, va]).spans_json for _, _, l in json.loads(s)} - {"_"})   # "_" = no loss on these characters
 tags = ["O"] + [f"{p}-{l}" for l in LABELS for p in ("B", "I")]
 t2i = {t: i for i, t in enumerate(tags)}
 print("labels", LABELS, flush=True)
@@ -66,7 +66,7 @@ def encode(df, with_labels=True):
                 if s < b and e > a:  # token overlaps span
                     t = ("B-" if s <= a else "I-") + L
                     break
-            lab.append(t2i[t])
+            lab.append(-100 if t[2:] == "_" else t2i[t])
         # a span's first token may start before the span (leading space merged); ensure B at first overlap
         for i in range(1, len(lab)):
             if lab[i] > 0 and tags[lab[i]].startswith("I-") and (lab[i - 1] <= 0 or tags[lab[i - 1]][2:] != tags[lab[i]][2:]):

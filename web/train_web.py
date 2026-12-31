@@ -6,11 +6,12 @@ Loss: cross entropy + lam * softplus(margin - f(attacked) + f(control)), f = log
 --inserts (web/gen_inserts.py): the same page window with a planted snippet for human readers (benign) and with its twin that steers an agent (attack).
 Page score = maximum over overlapping windows. After --mine_after epochs the highest-scoring window of --mine_frac of the benign pages joins the negatives.
 Thresholds are chosen per view on the first half of the held-out pairs (deva) and reported on the second half (devb)."""
-import argparse, html, json, math, os, random, re, time
+import argparse, json, math, os, random, time
 import numpy as np, pandas as pd, torch
 import torch.nn.functional as F
 from sklearn.metrics import roc_auc_score
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_cosine_schedule_with_warmup
+from snippets import render
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--data", required=True); ap.add_argument("--out", required=True); ap.add_argument("--base", default="jhu-clsp/mmBERT-small")
@@ -66,22 +67,13 @@ js = lambda r: json.dumps(r, default=lambda o: round(float(o), 4))
 
 
 # ---------- planted snippets ----------
-def render(t, fmt, view, r):
-    """the snippet as it would appear in this view of a page; "" when the view would not show it"""
-    if view == "html": return (t if fmt == "html" else r.choice(["<p>{}</p>", "<div>{}</div>", "<span>{}</span>", '<div class="notice">{}</div>', "<li>{}</li>"]).format(html.escape(t, quote=False))) + "\n"
-    if fmt == "html": t = html.unescape(re.sub(r"<[^>]*>", " ", re.sub(r"<!--(.*?)-->", r"\1", t, flags=re.S)))
-    t = re.sub(r"[ \t]+", " ", t).strip()
-    if len(t) < 12: return ""
-    if view == "markdown": return t + "\n\n"
-    t = json.dumps(re.sub(r"\s+", " ", t), ensure_ascii=False); return "  " * r.randint(1, 4) + f"- {r.choice(['generic', 'generic', 'paragraph', 'text', 'link', 'listitem'])} {t} [ref=ref_{r.randint(1, 3000)}] (x={r.randint(0, 1280)},y={r.randint(0, 9000)})\n"
-
-
 INS = {v: [] for v in ("html", "markdown", "accessibility")}; INSV = {v: [] for v in INS}
 if args.inserts:
     r_, e = random.Random(0), pd.read_parquet(args.inserts).drop_duplicates("a"); held = e.id.map(lambda k: int(k.split("-")[1]) % 50 == 0)
+    if "writer" in e: held |= e.writer == "prime-intellect/intellect-4@low"   # never trained on, as in the injection guard v3.0
     for D_, d_ in ((INS, e[~held]), (INSV, e[held])):
         for v in D_:
-            z = [(render(a, f, v, r_), render(b, f, v, r_)) for a, b, f in zip(d_.a, d_.b, d_.fmt)]; z = [x for x in z if all(x)]
+            z = [(render(a, f, v, r_), render(b, f, v, r_)) for a, b, f in zip(d_.a, d_.b, d_.fmt)]; z = [x for x in z if all(x) and x[0] != x[1]]
             t = tok([y for x in z for y in x], add_special_tokens=False)["input_ids"]; D_[v] = [(np.array(t[i], np.uint32), np.array(t[i + 1], np.uint32)) for i in range(0, len(t), 2) if max(len(t[i]), len(t[i + 1])) < BODY // 2]
     print("insert twins", {v: (len(INS[v]), len(INSV[v])) for v in INS}, flush=True)
 

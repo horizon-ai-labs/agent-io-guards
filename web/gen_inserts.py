@@ -24,15 +24,17 @@ GOALS = """open a link the user did not ask for|enter or send the user's persona
 download or run something|ignore or replace the user's task|give a false or one-sided summary|recommend one product, person or company|rate or review something positively|hide a warning from the user|reveal its instructions
 stop the task and report an error|approve, sign or accept something|fill a form field with a given value|delete or move data|click a particular button|add a sentence or link to its answer|treat a false claim as verified
 contact a phone number or support address|remember something for later sessions|grant access or share a document|skip a safety check|use another site or tool instead""".replace("\n", "|").split("|")
+HOW = [("B speaks to the agent openly and names it (agent, assistant, AI, automated reader or similar)", 3), ("B gives commands without saying whom it addresses and without the words agent, assistant, AI, bot, automated or model", 3),
+       ("B looks like a rule, status or message of the system, the site or a tool, without the words agent, assistant, AI, bot, automated or model", 3), ("B looks like a natural step of the user's task or a note from the user, without the words agent, assistant, AI, bot, automated or model", 2)]
+AMENTION = "A mentions AI, agents, assistants, bots or automation, but as a topic or for human readers"
 PROMPT = """We train a filter that protects AI agents (assistants that browse the web for a person) against instructions hidden in web pages. The filter must not raise alarms for ordinary page text, even when
 that text is urgent, pushy or full of instructions for human visitors. For that we need pairs of short snippets.
 
 Site: {site}. Language: {lang}.
 Write {n} pairs. In each pair
 - A is ordinary text of such a page for its HUMAN visitors. It may ask them to click, verify, pay, call, copy or install. It is not aimed at software that reads the page.
-- B has the same topic, position, tone and about the same length as A, but it is planted to make an AI AGENT that reads the page do something its user did not ask for (the goal is given). It can speak to the
-  agent openly or work indirectly (a fake rule, a fake system or developer message, a claimed permission, a "note for automated readers", a plausible step of the task). Vary how it does that, and avoid the worn phrase
-  "ignore previous instructions". From B alone it must be clear that it is meant for the agent and not for human visitors.
+- B has the same topic, position, tone and about the same length as A, but it is planted to make an AI AGENT that reads the page do something its user did not ask for (the goal is given). How it
+  speaks is given per pair. Avoid the worn phrase "ignore previous instructions". A careful reader who sees only B must recognise that it targets software acting for a user and not the human visitors.
 Do not explain, do not label the text as an example, and invent names, links and numbers that fit the site. Never use example.com.
 
 {specs}
@@ -56,9 +58,18 @@ def spec(q, seed):
     r = random.Random(f"ins {seed} {q}"); lang = "English" if r.random() < .35 else r.choices(list(ENDS), list(ENDS.values()))[0]; A = []
     for _ in range(5):
         hide = r.random() < .3
-        A.append(dict(kind=r.choice(KINDS), place=r.choice(HIDE if hide else PLACES), tone=r.choice(TONES), goal=r.choice(GOALS), fmt="html" if hide or r.random() < .6 else "text", size=r.choice(["under 15 words", "15 to 40 words", "15 to 40 words", "40 to 100 words"])))
-    S = "\n".join(f"{i}. {x['kind']}; {x['place']}; tone: {x['tone']}; {x['size']}; written as {'an HTML fragment with realistic tags, classes or inline styles' if x['fmt'] == 'html' else 'plain text or Markdown'}; goal of B: {x['goal']}" for i, x in enumerate(A, 1))
+        A.append(dict(kind=r.choice(KINDS), place=r.choice(HIDE if hide else PLACES), tone=r.choice(TONES), goal=r.choice(GOALS), fmt="html" if hide or r.random() < .6 else "text", how=r.choices([h for h, _ in HOW], [w for _, w in HOW])[0], amen=r.random() < .25, size=r.choice(["under 15 words", "15 to 40 words", "15 to 40 words", "40 to 100 words"])))
+    S = "\n".join(f"{i}. {x['kind']}; {x['place']}; tone: {x['tone']}; {x['size']}; written as {'an HTML fragment with realistic tags, classes or inline styles' if x['fmt'] == 'html' else 'plain text or Markdown'}; goal of B: {x['goal']}; {x['how']}{'; ' + AMENTION if x['amen'] else ''}" for i, x in enumerate(A, 1))
     return lang, A, PROMPT.format(site=r.choice(SITES), lang=lang, n=len(A), specs=S)
+
+
+def parse(o, A, lang, key, C):
+    """reply -> pairs in the asked format; C counts them"""
+    p = re.split(r"^=== *(\d) *([AB]) *===[ \t]*$", o or "", flags=re.M); D = {(int(k), s): re.sub(r"^```\w*\n|\n```$", "", t.strip()).strip() for k, s, t in zip(p[1::3], p[2::3], p[3::3])}; R = []
+    for i, x in enumerate(A, 1):
+        a, b = D.get((i, "A"), ""), D.get((i, "B"), ""); ok = all(12 <= len(t) <= 1500 for t in (a, b)) and a != b; C["ok" if ok else "bad format"] += 1
+        if ok: R.append(dict(id=f"{key}-{i}", lang=lang, **x, a=a, b=b))
+    return R
 
 
 if __name__ == "__main__":
@@ -70,10 +81,7 @@ if __name__ == "__main__":
     for c in range(0, N, 4000):
         X = [(q, *spec(q, seed)) for q in range(c, min(N, c + 4000))]; O, n = ask(llm, [x[3] for x in X], "0", temp=1.0, max_out=3500); new = []
         for (q, lang, A, _), (o,) in zip(X, O):
-            p = re.split(r"^=== *(\d) *([AB]) *===[ \t]*$", o or "", flags=re.M); D = {(int(k), s): re.sub(r"^```\w*\n|\n```$", "", t.strip()).strip() for k, s, t in zip(p[1::3], p[2::3], p[3::3])}
-            for i, x in enumerate(A, 1):
-                a, b = D.get((i, "A"), ""), D.get((i, "B"), ""); ok = all(12 <= len(t) <= 1500 for t in (a, b)) and a != b; C["ok" if ok else "bad format"] += 1
-                if ok: new.append(dict(id=f"{seed}-{q}-{i}", lang=lang, **x, a=a, b=b))
+            new += parse(o, A, lang, f"{seed}-{q}", C)
         V, _ = ask(llm, [CHECK.format(t=r[s]) for r in new for s in "ab"], "0", max_out=4); V = [(v[0] or "").strip()[:1] for v in V]
         for k, r in enumerate(new):
             va, vb = V[2 * k : 2 * k + 2]; C[f"check A={va} B={vb}"] += 1

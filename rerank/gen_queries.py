@@ -35,22 +35,25 @@ if __name__ == "__main__":
     from vllm import LLM, SamplingParams
     from common import hard_exit
     df = pd.read_parquet(os.environ["IN"]); sh, ns = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARD", 1))
-    df = df.iloc[sh::ns]
+    df = df.iloc[sh::ns].sample(frac=1, random_state=0)   # shuffled, so a partial file covers all languages
     rng = random.Random(11 + sh)
     xl = [l != "eng_Latn" and rng.random() < 0.15 for l in df.lang]
     llm = LLM(os.environ.get("MODEL", "Qwen/Qwen3.8-27B-FP8"), max_model_len=4096, gpu_memory_utilization=0.92, max_num_seqs=512,
               limit_mm_per_prompt={"image": 0, "video": 0})
-    outs = llm.chat([[{"role": "user", "content": prompt(t, x)}] for t, x in zip(df.text, xl)],
-                    SamplingParams(temperature=0.7, top_p=0.95, max_tokens=300, seed=5 + sh), chat_template_kwargs={"enable_thinking": False})
-    os.makedirs(os.environ["OUT"], exist_ok=True); n = 0
+    os.makedirs(os.environ["OUT"], exist_ok=True); n = 0; CH = int(os.environ.get("CHUNK", 8000))
     with open(f"{os.environ['OUT']}/q_{sh}.jsonl", "w") as f:
-        for pid, lang, o in zip(df.pid, df.lang, outs):
-            j = parse_json(o.outputs[0].text)
-            if not isinstance(j, dict):
-                continue
-            for qt in ["question", "keywords", "english"]:
-                q = j.get(qt)
-                if isinstance(q, str) and 3 <= len(q.strip()) <= 300:
-                    f.write(json.dumps(dict(pid=int(pid), query=q.strip(), qtype=qt, qlang="eng_Latn" if qt == "english" else lang), ensure_ascii=False) + "\n"); n += 1
+        for s in range(0, len(df), CH):   # written after every chunk: a job that runs out of time keeps what it has
+            part = df.iloc[s:s + CH]
+            outs = llm.chat([[{"role": "user", "content": prompt(t, x)}] for t, x in zip(part.text, xl[s:s + CH])],
+                            SamplingParams(temperature=0.7, top_p=0.95, max_tokens=300, seed=5 + sh), chat_template_kwargs={"enable_thinking": False}, use_tqdm=False)
+            for pid, lang, o in zip(part.pid, part.lang, outs):
+                j = parse_json(o.outputs[0].text)
+                if not isinstance(j, dict):
+                    continue
+                for qt in ["question", "keywords", "english"]:
+                    q = j.get(qt)
+                    if isinstance(q, str) and 3 <= len(q.strip()) <= 300:
+                        f.write(json.dumps(dict(pid=int(pid), query=q.strip(), qtype=qt, qlang="eng_Latn" if qt == "english" else lang), ensure_ascii=False) + "\n"); n += 1
+            f.flush(); print("passages", s + len(part), "of", len(df), "queries", n, flush=True)
     print("queries", n, "for", len(df), "passages", flush=True)
     hard_exit(0)
