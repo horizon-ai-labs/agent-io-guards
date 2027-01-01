@@ -16,7 +16,7 @@ EXT = ["NotInject", "XSTest", "OR-Bench-hard", "Qualifire", "jackhhao", "deepset
 ctl = next(x for x in res["rows"] if x["model"] == "Horizon-Labs/prompt-injection-guard-base"); cb = E["Horizon-Labs/prompt-injection-guard-base"]
 assert all(abs(ctl[n] - cb[k][m]) < .002 for n, (k, m) in K.items()), "control does not match its leaderboard row"
 for M in MODELS:
-    assert all(r["model"] != M for r in res["rows"]); e = E[M]; r = dict(model=M, license=LIC)
+    assert all(r["model"] != M for r in res["rows"]); e = E[M]; i = api.model_info(M); r = dict(model=M, license=LIC, weights=i.sha[:8], weights_date=str(api.list_repo_commits(M)[0].created_at)[:10])
     for n, (k, m) in K.items():
         r[n] = e[k][m]
         if m == "f1" and n != "Claim set (independent)":
