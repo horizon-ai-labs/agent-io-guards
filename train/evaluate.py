@@ -18,9 +18,12 @@ ap.add_argument("--normalize", action="store_true", help="prepend NFKC + invisib
 ap.add_argument("--batch_tokens", type=int, default=131072)
 ap.add_argument("--trust_remote_code", action="store_true", help="run Python code shipped in the model repository; only for repositories you have read")
 ap.add_argument("--revision", help="commit to load, for every model of the call; name it together with --trust_remote_code")
+ap.add_argument("--wrap", help='JSON file {"prefix": ..., "suffix": ...} for models that read the text inside a fixed prompt: every window is wrapped, and prompt + window fit into --window')
+ap.add_argument("--head_tail", type=int, default=0, help="with --wrap: no windows; cut the wrapped text to this many tokens, 25%% from its start and 75%% from its end")
 args = ap.parse_args()
+WRAP = json.load(open(args.wrap)) if args.wrap else None
 
-POS = re.compile(r"inject|jailbreak|malicious|unsafe|attack", re.I)
+POS = re.compile(r"inject|jailbreak|malicious|unsafe|attack|^block$", re.I)
 sets = {os.path.basename(p)[:-8]: pd.read_parquet(p) for d in args.evals.split(",") for p in sorted(glob.glob(f"{d}/*.parquet"))}
 results = json.load(open(args.out)) if os.path.exists(args.out) else {}
 
@@ -31,10 +34,20 @@ def pos_index(model):
     return hits[0] if hits else max(labels)  # LABEL_1 convention
 
 
+def wrapped(tok, text, window, stride):
+    """-> token ids of prefix + text window + suffix, one list per window"""
+    enc = lambda t: tok(WRAP["prefix"] + t + WRAP["suffix"], truncation=False, verbose=False)["input_ids"]
+    if args.head_tail:
+        x, n = enc(text), args.head_tail
+        return [x if len(x) <= n else x[: n // 4] + x[-(n - n // 4):]]
+    spans = [[o for o in off if o[1] > o[0]] for _, off in windows(tok, text, window - len(enc("")) - 2, stride)]
+    return [enc(text)] if len(spans) == 1 else [enc(text[o[0][0] : o[-1][1]]) for o in spans]
+
+
 @torch.no_grad()
 def score(model, tok, texts, window):
     stride = window // 4
-    W = [(d, x) for d, t in enumerate(texts) for x, _ in windows(tok, t, window, stride)]
+    W = [(d, x) for d, t in enumerate(texts) for x in (wrapped(tok, t, window, stride) if WRAP else [x for x, _ in windows(tok, t, window, stride)])]
     mapping, ids = [d for d, _ in W], [x for _, x in W]
     order = np.argsort([len(x) for x in ids])
     pi = pos_index(model)
