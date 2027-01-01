@@ -77,8 +77,8 @@ All steps used one open-weight model, Qwen4-35B-A3B (Apache-2.0). No text comes 
 2. **Write.** The model wrote texts, each for one label of the set, in varied languages, lengths and styles.
 3. **Score.** The model saw each text with all labels and their meanings as a multiple-choice question, in two label orders. `label_probs` is the average.
 4. **Remove overlap.** Label sets that resembled one of our public test sets, and near-duplicates of test texts, were removed.
-5. **Screen.** The same model checked every text. We removed {X['sexual topic in the labels']:,} label sets about sexual topics, {X['text linked to minors']:,} more with a text that the check linked to sexual content and minors, {X['a fifth or more of the texts flagged']:,} more where at least a
-   fifth of the texts was flagged as sexual, harmful or hateful, and {G['flagged one by one']:,} single texts from other sets.
+5. **Screen.** The same model checked every text, asked a second time about doubtful ones, and checked every label set. We removed {X['sexual topic in the labels']:,} label sets that name or are about sexual topics, {X['text linked to minors']:,} more with a text that the check linked to both sexual content and minors, {X['a fifth or more of the texts flagged']:,} more where at least a
+   fifth of the texts was flagged (sexual, harmful or hateful), and {G['flagged one by one']:,} single texts from other sets.
 
 The label the teacher found most probable is the label the text was written for in {100 * (A['train'] + A['test']) / n:.0f}% of the texts. Where they differ, the text is often a borderline case, or the writer missed the label.
 
