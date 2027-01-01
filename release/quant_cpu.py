@@ -40,7 +40,7 @@ def figure(s, gold):   # nDCG@10 / top label right
 
 
 for repo in sys.argv[3:]:
-    name = repo.split("/")[1]; d = f"{OUT}/{name}"; os.makedirs(d, exist_ok=True); src = hf_hub_download(repo, "onnx/model.onnx"); tok = AutoTokenizer.from_pretrained(repo); F = {"float": src, "gather": hf_hub_download(repo, "onnx/model_quantized.onnx")}
+    get = lambda f: f"{repo}/{f}" if os.path.isdir(repo) else hf_hub_download(repo, f); name = os.environ.get("NAME") or repo.split("/")[1]; d = f"{OUT}/{name}"; os.makedirs(d, exist_ok=True); src = get("onnx/model.onnx"); tok = AutoTokenizer.from_pretrained(repo); F = {"float": src, "gather": get("onnx/model_quantized.onnx")}
     quant_pre_process(src, f"{d}/pre.onnx", skip_symbolic_shape=True); g = onnx.load(f"{d}/pre.onnx", load_external_data=False).graph; M = [n.name for n in g.node if n.op_type in ("MatMul", "Gemm")]
     eight = re.compile(r"(attn/Wqkv|attn/Wo|mlp/Wi)/MatMul$"); hit = [n for n in M if eight.search(n)]; L = len({re.search(r"layers\.?/?(\d+)", n).group(1) for n in hit}); assert hit and len(hit) == 3 * L, (L, M[:12]); emb = [n.name for n in g.node if n.op_type == "Gather" and n.name.endswith("tok_embeddings/Gather")]; assert len(emb) == 1, emb
     quantize_dynamic(f"{d}/pre.onnx", f"{d}/uint8.onnx", weight_type=QuantType.QUInt8, per_channel=True, nodes_to_exclude=[n.name for n in g.node if n.op_type in ("MatMul", "Gemm", "Gather") and n.name not in hit + emb]); F["uint8"] = f"{d}/uint8.onnx"

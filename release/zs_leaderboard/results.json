@@ -54,19 +54,19 @@
    "model": "Horizon-Labs/multilingual-zeroshot-small",
    "size": "141M",
    "commercial_data": "yes",
-   "MASSIVE": 0.41833333333333333,
-   "MTOP": 0.35,
-   "Banking77": 0.543,
-   "CLINC150 \u00a7": 0.596,
-   "SIB-200 \u00a7": 0.796875,
-   "AG News \u00a7": 0.832,
-   "Yahoo \u00a7": 0.626,
-   "Emotion \u00a7": 0.413,
-   "SST-2 \u00a7": 0.8405963302752294,
-   "XNLI \u2020": 0.7576164651641044,
-   "MASSIVE native": 0.4231111111111111,
-   "SIB-200 native": 0.7607843137254902,
-   "intent macro": 0.47683333333333333
+   "MASSIVE": 0.47875,
+   "MTOP": 0.4633333333333333,
+   "Banking77": 0.619,
+   "CLINC150 \u00a7": 0.69,
+   "SIB-200 \u00a7": 0.805453431372549,
+   "AG News \u00a7": 0.819,
+   "Yahoo \u00a7": 0.632,
+   "Emotion \u00a7": 0.441,
+   "SST-2 \u00a7": 0.8658256880733946,
+   "XNLI \u2020": 0.7762513060351262,
+   "MASSIVE native": 0.47444444444444456,
+   "SIB-200 native": 0.7689542483660131,
+   "intent macro": 0.5627708333333333
   },
   {
    "model": "Horizon-Labs/multilingual-zeroshot-base",
@@ -247,7 +247,25 @@
    "MASSIVE native": null,
    "SIB-200 native": null,
    "intent macro": null
+  },
+  {
+   "model": "minimodels-ai/classify-500m",
+   "size": "568M",
+   "commercial_data": "yes",
+   "MASSIVE": 0.56875,
+   "MTOP": 0.48055555555555557,
+   "Banking77": 0.648,
+   "CLINC150 \u00a7": 0.719,
+   "SIB-200 \u00a7": 0.8174019607843137,
+   "AG News \u00a7": 0.794,
+   "Yahoo \u00a7": 0.649,
+   "Emotion \u00a7": 0.528,
+   "SST-2 \u00a7": 0.8807339449541285,
+   "XNLI \u2020": 0.8415603180921107,
+   "MASSIVE native": 0.5475555555555556,
+   "SIB-200 native": 0.8166666666666668,
+   "intent macro": 0.6040763888888888
   }
  ],
- "snapshot": "2026-09-27"
+ "snapshot": "2027-01-01 (multilingual-zeroshot-small v2.0)"
 }

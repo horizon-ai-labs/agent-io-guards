@@ -1,4 +1,4 @@
-"""results.json for the multilingual zero-shot classification leaderboard Space.  python release/zs_leaderboard/build.py"""
+"""results.json for the multilingual zero-shot classification leaderboard Space.  python release/zs_leaderboard/build.py      (rows of submitted models are kept from the old file)"""
 import json
 
 bl = json.load(open("release/evals/zs_baselines.json")); nat = json.load(open("release/evals/zs_native_labels.json"))
@@ -27,6 +27,7 @@ for mid, size, com, f in MODELS:
     rows.append(r)
 sets = [(n, g) for n, k, g in SETS] + [("MASSIVE native", "labels in the text's language, 15 langs"), ("SIB-200 native", "15 langs"),
                                         ("XNLI †", "balanced acc., 12 langs")]
-json.dump(dict(sets=sets, rows=rows, snapshot="2026-09-27"), open("release/zs_leaderboard/results.json", "w"), indent=1)
+rows += [r for r in json.load(open("release/zs_leaderboard/results.json"))["rows"] if r["model"] not in {m[0] for m in MODELS}]   # submissions
+json.dump(dict(sets=sets, rows=rows, snapshot="2027-01-01 (multilingual-zeroshot-small v2.0)"), open("release/zs_leaderboard/results.json", "w"), indent=1)
 for r in sorted(rows, key=lambda r: -(r["intent macro"] or 0)):
     print(f"{r['model'][:55]:55s} {r['intent macro'] if r['intent macro'] is None else round(r['intent macro'],3)}")

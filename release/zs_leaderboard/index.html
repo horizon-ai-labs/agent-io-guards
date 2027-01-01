@@ -15,7 +15,7 @@ English for every language, except the two "native" columns, where the label set
 language. Accuracy unless noted. Click a column to sort; the best value per column is highlighted.</p>
 <p class="muted"><b>Disclosure:</b> this page is maintained by Horizon Labs, which makes the three multilingual-zeroshot models.
 § = label names that occur in Horizon Labs' synthetic training data (generic topic, emotion and sentiment taxonomies; for
-CLINC150, 31 of 150 intent names), so those columns are not zero-shot for our models; "intent macro" averages MASSIVE, MTOP,
+CLINC150, 31 of 150 intent names, 60 for the small model since v2.0), so those columns are not zero-shot for our models; "intent macro" averages MASSIVE, MTOP,
 Banking77 and CLINC150. We do not know which label sets other models saw in training. † XNLI is included for reference only:
 models trained on XNLI (xlm-roberta-large-xnli, mDeBERTa-xnli) score very high on it. "Commercial data" says whether a model's
 training data allows commercial use (several strong models are MIT-licensed but trained partly on non-commercial data).
@@ -23,6 +23,7 @@ English-only models are included for comparison on the English columns. "–" = 
 <code>code/zeroshot/evaluate_zs.py</code>, <code>build_evals.py</code>, <code>build_evals2.py</code> in
 <a href="https://huggingface.co/Horizon-Labs/multilingual-zeroshot-base/tree/main/code">the model repo</a>. Want a model added or
 found a problem? Open a discussion on this Space.</p>
+<p class="muted">Submissions: <a href="https://huggingface.co/minimodels-ai/classify-500m">minimodels-ai/classify-500m</a> (2026-12-08, <a href="https://huggingface.co/spaces/Horizon-Labs/multilingual-zeroshot-leaderboard/discussions/1">discussion #1</a>) is fine-tuned from our multilingual-zeroshot-large; its numbers come from our own re-run with the same script and files (they matched the submitter's to within 0.004). commercial_data as declared by the submitter.</p>
 <div class="wrap"><table id="t"></table></div>
 <p class="muted" id="snap"></p>
 <script>
