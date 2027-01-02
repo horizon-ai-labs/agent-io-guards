@@ -40,4 +40,4 @@ for f in ("torch", "model.onnx", "model_quantized.onnx", "model_uint8.onnx"):
 json.dump(R, open(f"{out}/../onnx_check.json", "w"), indent=1); assert R["model.onnx"]["same_top"] >= .995, "ONNX file differs from PyTorch"
 sys.path.insert(0, out); from zero_shot import ZeroShot
 c = ZeroShot(out); print(c("Mi pedido llegó roto y quiero que me devuelvan el dinero.", ["refund request", "shipping question", "product praise", "account problem"]))
-print(c(["The camera is great but the battery dies by noon.", "画面はとてもきれいだけど、バッテリーが半日しか持たないのが残念です。"], ["camera", "battery", "screen", "price"], multi_label=True))
+print(c(["The camera is great but the battery dies by noon.", "画面はとてもきれいだけど、バッテリーが半日しか持たないのが残念です。"], ["camera", "battery", "screen", "price"]))

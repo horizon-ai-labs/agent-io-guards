@@ -12,7 +12,7 @@ from single_pass import build, label_logits
 ap = argparse.ArgumentParser(); A = ap.add_argument
 A("--base", required=True); A("--sets", required=True); A("--out", required=True); A("--texts", type=int, default=32, help="texts per step and GPU"); A("--lr", type=float, default=5e-5); A("--epochs", type=float, default=1); A("--pair_w", type=float, default=.3)
 A("--max_len", type=int, default=1024); A("--seed", type=int, default=0); A("--eval_every", type=int, default=3000); A("--mix", type=float, default=.15, help="share of texts that get extra labels from other sets"); A("--mix_to", type=int, default=150); A("--means", type=float, default=.1, help="share of texts whose labels carry their description"); A("--label_tokens", type=int, default=600, help="additions (descriptions, extra labels) stop here, so that the text keeps its room")
-A("--tags"); A("--tag_w", type=float, default=1.); A("--tag_texts", type=int, default=32); A("--tag_sub", type=float, default=.3, help="share of these texts that keep only some of the labels, down to one")
+A("--tags", help="one or more files, comma-separated"); A("--tag_w", type=float, default=1.); A("--tag_texts", type=int, default=32); A("--tag_sub", type=float, default=.3, help="share of these texts that keep only some of the labels, down to one")
 a = ap.parse_args(); RK, W = int(os.environ.get("RANK", 0)), int(os.environ.get("WORLD_SIZE", 1)); torch.cuda.set_device(int(os.environ.get("LOCAL_RANK", 0))); say = lambda *x: print(*x, flush=True) if RK == 0 else None
 if W > 1: dist.init_process_group("nccl")
 rng = random.Random(a.seed * 100 + RK); np.random.seed(a.seed); torch.manual_seed(a.seed); os.makedirs(a.out, exist_ok=True)
@@ -26,7 +26,7 @@ POOL = {l: sorted({x for L in g.drop_duplicates("label_set_id").labels for x in 
 
 TR, TV = [], []
 if a.tags:
-    X = pd.read_parquet(a.tags, columns=["sid", "text", "labels", "probs", "means", "template", "kind"]); i = sorted(X.sid.unique()); random.Random(0).shuffle(i); i = set(i[: len(i) // 50]); z = X.sid.isin(i); TV, TR = X[z].sample(frac=1, random_state=0)[:2000].to_dict("records"), X[~z].to_dict("records"); say(len(TR), "texts with several labels, val", len(TV))
+    X = pd.concat([pd.read_parquet(f, columns=["sid", "text", "labels", "probs", "means", "template", "kind"]) for f in a.tags.split(",")], ignore_index=True); i = sorted(X.sid.unique()); random.Random(0).shuffle(i); i = set(i[: len(i) // 50]); z = X.sid.isin(i); TV, TR = X[z].sample(frac=1, random_state=0)[:2000].to_dict("records"), X[~z].to_dict("records"); say(len(TR), "texts with several labels, val", len(TV))
 
 
 def sample(text, labels, probs, means, tpl, kind, lang, r, plain=False):

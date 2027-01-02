@@ -18,9 +18,9 @@ class ZeroShot:
         self.marker = self.tok.convert_tokens_to_ids(LABEL)
 
     @torch.inference_mode()
-    def __call__(self, texts, labels, question="", multi_label=False, batch_size=32, max_length=1024):
+    def __call__(self, texts, labels, question="", batch_size=32, max_length=1024):
         """-> one list of (label, score) per text, best first. One text in, one list out.
-        multi_label=False: the scores sum to 1. multi_label=True: an independent probability for each label.
+        The scores of a text sum to 1: the model picks the best label. It was not trained for several labels at once.
         Texts beyond max_length tokens (question and labels included, at most 8192) lose their end."""
         one = isinstance(texts, str)
         texts = [texts] if one else list(texts)
@@ -36,7 +36,7 @@ class ZeroShot:
             if (at.sum(1) != len(labels)).any():
                 raise ValueError(f"the labels do not fit into {max_length} tokens")
             s = logits[at].view(len(ids), len(labels))
-            s = s.sigmoid() if multi_label else s.softmax(-1)
+            s = s.softmax(-1)
             for i, row in zip(ids, s.tolist()):
                 out[i] = sorted(zip(labels, row), key=lambda x: -x[1])
         return out[0] if one else out
