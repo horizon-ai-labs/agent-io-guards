@@ -85,15 +85,15 @@ for name in args.models.split(","):
         score = load(name)
     except Exception as e:
         print("LOAD FAIL", name, repr(e)[:300], flush=True); results[name] = {"error": repr(e)[:300]}; continue
-    res, preds = results.get(name, {}), {}
+    res, preds, secs = results.get(name, {}), {}, {}
     for k, d in E.items():
         t1 = time.time()
         r, p = (run_nli if d.get("type") == "nli" else run_cls)(score, d)
-        res[k] = r; preds[k] = p
+        res[k] = r; preds[k] = p; secs[k] = time.time() - t1
         main = r["all"].get("acc", r["all"].get("bacc"))
         print(f"{name[-45:]:45s} {k:10s} {main:.3f}  " + " ".join(f"{l}={v.get('acc', v.get('bacc')):.2f}" for l, v in r.items() if l != "all")
               + f"  ({time.time() - t1:.0f}s)", flush=True)
-    res["_meta"] = dict(seconds=time.time() - t0)
+    res["_meta"] = dict(seconds=time.time() - t0, sets=secs)
     results[name] = res
     json.dump(results, open(args.out, "w"), indent=1)
     json.dump(preds, open(args.out[:-5] + "_preds_" + name.replace("/", "__") + ".json", "w"))

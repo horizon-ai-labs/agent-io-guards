@@ -10,12 +10,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from single_pass import build, label_logits
 ap = argparse.ArgumentParser(); A = ap.add_argument
 A("--base", required=True); A("--sets", required=True); A("--out", required=True); A("--texts", type=int, default=32, help="texts per step and GPU"); A("--lr", type=float, default=5e-5); A("--epochs", type=float, default=1); A("--pair_w", type=float, default=.3)
-A("--max_len", type=int, default=1024); A("--seed", type=int, default=0); A("--eval_every", type=int, default=3000); A("--mix", type=float, default=.15, help="share of texts that get extra labels from other sets"); A("--mix_to", type=int, default=150); A("--means", type=float, default=.1, help="share of texts whose labels carry their description")
+A("--max_len", type=int, default=1024); A("--seed", type=int, default=0); A("--eval_every", type=int, default=3000); A("--mix", type=float, default=.15, help="share of texts that get extra labels from other sets"); A("--mix_to", type=int, default=150); A("--means", type=float, default=.1, help="share of texts whose labels carry their description"); A("--label_tokens", type=int, default=600, help="additions (descriptions, extra labels) stop here, so that the text keeps its room")
 a = ap.parse_args(); RK, W = int(os.environ.get("RANK", 0)), int(os.environ.get("WORLD_SIZE", 1)); torch.cuda.set_device(int(os.environ.get("LOCAL_RANK", 0))); say = lambda *x: print(*x, flush=True) if RK == 0 else None
 if W > 1: dist.init_process_group("nccl")
 rng = random.Random(a.seed * 100 + RK); np.random.seed(a.seed); torch.manual_seed(a.seed); os.makedirs(a.out, exist_ok=True)
 tok = AutoTokenizer.from_pretrained(a.base); model = AutoModelForTokenClassification.from_pretrained(a.base, num_labels=1, ignore_mismatched_sizes=True).cuda()
-D = pd.read_parquet(a.sets, columns=["label_set_id", "text", "labels", "label_probs", "label_meanings", "hypothesis_template", "kind", "label_language"]); ids = sorted(D.label_set_id.unique()); random.Random(0).shuffle(ids); vs = set(ids[: len(ids) // 100])
+D = pd.read_parquet(a.sets, columns=["label_set_id", "text", "labels", "label_probs", "label_meanings", "hypothesis_template", "kind", "label_language"])
+n_tok = lambda x: [len(e) + 1 for e in tok(x, add_special_tokens=False)["input_ids"]]; u = sorted({l for L in D.drop_duplicates("label_set_id").labels for l in L}); LT = dict(zip(u, n_tok(u)))   # tokens per label, marker included
+size = {i: sum(LT[l] for l in L) for i, L in D.drop_duplicates("label_set_id").set_index("label_set_id").labels.items()}; D = D[D.label_set_id.map(size) <= 1.2 * a.label_tokens].reset_index(drop=True); say(sum(v > 1.2 * a.label_tokens for v in size.values()), "label sets left out: too long")
+ids = sorted(D.label_set_id.unique()); random.Random(0).shuffle(ids); vs = set(ids[: len(ids) // 100])
 V = D[D.label_set_id.isin(vs)].sample(frac=1, random_state=0)[:3000].to_dict("records"); D = D[~D.label_set_id.isin(vs)].reset_index(drop=True); ln = D.text.str.len().to_numpy(); C = [D[c].to_numpy() for c in ("text", "labels", "label_probs", "label_meanings", "hypothesis_template", "kind", "label_language")]
 POOL = {l: sorted({x for L in g.drop_duplicates("label_set_id").labels for x in L}) for l, g in D.groupby("label_language")}; say(len(D), "texts,", len(ids) - len(vs), "label sets, val", len(V), "label pool", sum(map(len, POOL.values())))
 
@@ -25,9 +28,10 @@ def sample(text, labels, probs, means, tpl, kind, lang, r, plain=False):
     L, p = list(labels), np.asarray(probs, float); u = r.random(); o = list(range(len(L)))
     q = tpl.replace("{}", "...") if u < .35 and tpl else kind if u < .75 else "" if u < .9 else kind.split()[-1]
     if not plain:
-        if len(means) == len(L) and r.random() < a.means: L = [f"{l}: {m}" for l, m in zip(L, means)]
+        used = sum(LT[l] for l in L); long = [f"{l}: {m}" for l, m in zip(L, means)] if len(means) == len(L) and r.random() < a.means else None
+        if long and sum(n_tok(long)) <= a.label_tokens: L = long
         elif r.random() < a.mix:
-            have = {l.lower() for l in L}; pool = POOL[lang]; x = [l for l in r.sample(pool, min(len(pool), r.randint(5, max(6, a.mix_to - len(L))))) if l.lower() not in have]; L += x; p = np.concatenate([p, np.zeros(len(x))]); o = list(range(len(L)))
+            have = {l.lower() for l in L}; pool = POOL[lang]; x = [l for l in r.sample(pool, min(len(pool), r.randint(5, max(6, a.mix_to - len(L))))) if l.lower() not in have]; x = x[: int(np.searchsorted(np.cumsum([LT[l] for l in x]), a.label_tokens - used, "right"))]; L += x; p = np.concatenate([p, np.zeros(len(x))]); o = list(range(len(L)))
     r.shuffle(o); hum, low = r.random() < .6, r.random() < .3; f = lambda s: (lambda x: x.lower() if low else x)(s.replace("_", " ") if hum else s)
     L = [f(L[i]) for i in o]; p = p[o] / p.sum(); return build(text, L, q), L, p
 
@@ -53,13 +57,7 @@ while step < total:
     random.Random(a.seed * 1000 + step).shuffle(B); B = [b for b in B if len(b) == a.texts]
     for b in B[RK : len(B) // W * W : W]:
         if step >= total: break
-        G = []
-        for i in b:
-            g = sample(*(c[i] for c in C), rng)
-            if sum(len(x) for x in g[1]) > 2.2 * a.max_len: g = sample(*(c[i] for c in C), rng, True)   # very long label lists: without additions
-            G.append(g)
-        try: kl, pair, _ = loss(G)
-        except ValueError: G = [sample(*(c[i] for c in C), rng, True) for i in b]; kl, pair, _ = loss(G)
+        kl, pair, _ = loss([sample(*(c[i] for c in C), rng) for i in b])
         (kl + a.pair_w * pair).backward()
         if W > 1:
             f = torch.cat([p.grad.view(-1) for p in Q]); dist.all_reduce(f); f /= W; o = 0
