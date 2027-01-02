@@ -46,7 +46,7 @@ def sample_tags(v, r, plain=False):
     """-> input string, label names, probability of each label"""
     o = list(range(len(v["labels"]))); r.shuffle(o); u = r.random(); t, k = v["template"], v["kind"].split(" (")[0]
     if not plain and r.random() < a.tag_sub: o = o[: r.randint(1, len(o))]
-    L = [v["labels"][i] for i in o]; m = [f"{l}: {v['means'][i]}" for l, i in zip(L, o)]
+    L = [v["labels"][i] for i in o]; m = [f"{l}: {v['means'][i]}" if v["means"][i] else l for l, i in zip(L, o)]
     if not plain and r.random() < a.means and sum(n_tok(m)) <= a.label_tokens: L = m
     hum, low = r.random() < .6, r.random() < .3; f = lambda s: (lambda x: x.lower() if low else x)(s.replace("_", " ") if hum else s); L = [f(l) for l in L]
     return build(v["text"], L, t.replace("{}", "...") if u < .35 and t else k if u < .75 else "" if u < .9 else k.split()[-1]), L, np.asarray(v["probs"], float)[o]

@@ -4,11 +4,15 @@ MODEL=dir IN=prep.parquet OUT=dir SHARD=i NSHARD=n [SETS=1000] python zeroshot/g
 prep writes the texts: "own" = text with the label set it was written for (multilingual-zeroshot-synthetic); "web" = web passage, "short" = short text, both for broad label sets. Label sets that share >= 3 names and >= 30% of their labels
 with a test set of 10 or more labels (rule of build_sets.py) are not used; their texts go to "web" / "short".
 The job designs SETS broad label sets per shard (topics, sections, genres, moods, ...), draws one for each "web" / "short" text and scores every text over its whole set (letter probabilities, two label orders, as in gen_sets.py).
+LANGSET=v2: for the texts of fetch_languages.py; half of the non-English label sets are in the added languages (languages_v2.py), set names start with "c" and other sets are drawn than in round 2.
 OUT/broad_{SHARD}.parquet: sid, kind, style, label_lang, template, labels, means, text, lang, probs, src"""
 import glob, hashlib, json, math, os, random, re, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "..", "pii")]
 import numpy as np, pandas as pd
+import gen_sets
 from gen_sets import LANGS, LET, STYLES, clean, draw, jparse
+from languages_v2 import LABELS, SCRIPTS
+V2 = os.environ.get("LANGSET") == "v2"; gen_sets.SCR.update(SCRIPTS if V2 else {})
 norm = lambda s: " ".join(sorted(re.sub(r"[\W_]+", " ", s.lower()).split()))
 # kind, weight, (sizes), what it can be asked about
 KINDS = [("the main topic of the text, in broad everyday categories that together cover nearly everything people write about", 26, (4, 25), "web short"), ("the section of a newspaper, news site or magazine the text belongs to", 9, (4, 16), "web"),
@@ -63,7 +67,7 @@ def prep(old, sets, out, ev):
 
 
 def spec(rng):
-    k = draw(rng, [(k, k[1]) for k in KINDS]); lang = "English" if rng.random() < .6 else rng.choice(list(LANGS.values())); n = rng.randint(*k[2]); style = draw(rng, STYLES)
+    k = draw(rng, [(k, k[1]) for k in KINDS]); lang = "English" if rng.random() < .6 else rng.choice(LABELS if V2 and rng.random() < .5 else list(LANGS.values())); n = rng.randint(*k[2]); style = draw(rng, STYLES)
     return dict(kind=k[0], use=k[3], style=style, label_lang=lang), P_SPEC.format(use=rng.choice(USE), kind=k[0], n=n, style=style, lang=lang)
 
 
@@ -79,11 +83,11 @@ if __name__ == "__main__" and sys.argv[1:2] == ["prep"]: prep(*sys.argv[2:6])
 elif __name__ == "__main__":
     from vllm import LLM, SamplingParams
     from vllm_pii import ask
-    M, out, SH, NS, N = os.environ["MODEL"], os.environ["OUT"], int(os.environ["SHARD"]), int(os.environ["NSHARD"]), int(os.environ.get("SETS", 1000)); compat = f"{M}/tokenizer-compat"; rng = random.Random(f"broad {SH}")
-    D = pd.read_parquet(os.environ["IN"]); D = D[[int(hashlib.md5((s or str(i)).encode()).hexdigest(), 16) % NS == SH for i, s in zip(D.index, D.sid)]].reset_index(drop=True); T = tests(",".join(f"{H}/{x}" for x in ("evals", "evals2", "evals_fresh", "evals_fresh2")))
+    M, out, SH, NS, N = os.environ["MODEL"], os.environ["OUT"], int(os.environ["SHARD"]), int(os.environ["NSHARD"]), int(os.environ.get("SETS", 1000)); compat = f"{M}/tokenizer-compat"; rng = random.Random(f"broad {'v2 ' if V2 else ''}{SH}")
+    D = pd.read_parquet(os.environ["IN"]); D = D[[int(hashlib.md5((s or str(i)).encode()).hexdigest(), 16) % NS == SH for i, s in zip(D.index, D.sid)]].reset_index(drop=True); T = tests(",".join(f"{H}/{x}" for x in ("evals", "evals2", "evals_fresh", "evals_fresh2", "evals_fresh3")))
     llm = LLM(M, tokenizer=compat if os.path.isdir(compat) else None, max_model_len=8192, gpu_memory_utilization=0.92, max_num_seqs=512, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0}); tok = llm.get_tokenizer(); sp = SamplingParams(temperature=0, max_tokens=1, logprobs=20)
     Q = [spec(rng) for _ in range(N)]; O, _ = ask(llm, [p for _, p in Q], "0", temp=.8, max_out=4000); S = [s for s in (read_spec(s, o[0]) for (s, _), o in zip(Q, O)) if s]; n = len(S); S = [s for s in S if not overlaps(s["labels"], T)]; print(N, "asked,", n, "valid,", len(S), "without overlap", flush=True)
-    for i, s in enumerate(S): s["sid"] = f"b{SH}-{i}"
+    for i, s in enumerate(S): s["sid"] = f"{'c' if V2 else 'b'}{SH}-{i}"
     json.dump(S, open(f"{out}/broad_sets_{SH}.json", "w"), ensure_ascii=False, indent=1); by = {u: [s for s in S if u in s["use"].split()] for u in ("web", "short")}; rows = []
     for r in D.itertuples(): s = dict(sid=r.sid, kind=r.kind, style="", label_lang="English", template=r.template, labels=list(r.labels), means=[]) if r.src == "own" else {k: v for k, v in rng.choice(by[r.src]).items() if k != "use"}; rows.append(dict(s, text=r.text, lang=r.lang, src=r.src))
     rows.sort(key=lambda r: r["sid"]); print(len(rows), "texts", flush=True); done = []

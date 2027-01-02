@@ -1,0 +1,13 @@
+"""The languages added for the second one-choice attempt: every FineWeb-2 corpus of at least 150 MB (read 2027-01-02) that is a living language we did not train on yet.
+Left out: undetermined text (und_*), dead or liturgical languages (lat, gmh, grc, hbo), romanised copies (hin_Latn), dialects of a language we have (ary, arz, ars, sdh, hyw), and labels that are mostly misidentified text (nrm, bew, cos).
+MB = size of the corpus. LABELS: the added languages in which the teacher also writes label sets (the larger ones)."""
+NEW = dict(bos_Latn="Bosnian", lvs_Latn="Latvian", azj_Latn="Azerbaijani", als_Latn="Albanian", kaz_Cyrl="Kazakh", kat_Geor="Georgian", npi_Deva="Nepali", mal_Mlym="Malayalam", mkd_Cyrl="Macedonian", isl_Latn="Icelandic", bel_Cyrl="Belarusian", afr_Latn="Afrikaans",
+           kan_Knda="Kannada", guj_Gujr="Gujarati", glg_Latn="Galician", mya_Mymr="Burmese", khk_Cyrl="Mongolian", hye_Armn="Armenian", khm_Khmr="Khmer", uzn_Latn="Uzbek", eus_Latn="Basque", sin_Sinh="Sinhala", uzn_Cyrl="Uzbek (Cyrillic)", pan_Guru="Punjabi",
+           kir_Cyrl="Kyrgyz", nno_Latn="Norwegian Nynorsk", ory_Orya="Odia", tgk_Cyrl="Tajik", cym_Latn="Welsh", srp_Latn="Serbian (Latin)", som_Latn="Somali", gle_Latn="Irish", amh_Ethi="Amharic", pbt_Arab="Pashto", ckb_Arab="Central Kurdish", mlt_Latn="Maltese",
+           epo_Latn="Esperanto", lao_Laoo="Lao", hau_Latn="Hausa", kmr_Latn="Northern Kurdish", tat_Cyrl="Tatar", ltz_Latn="Luxembourgish", hif_Latn="Fiji Hindi", yue_Hani="Cantonese", bod_Tibt="Tibetan", snd_Arab="Sindhi", asm_Beng="Assamese", plt_Latn="Malagasy",
+           div_Thaa="Dhivehi", kin_Latn="Kinyarwanda", gla_Latn="Scottish Gaelic", fry_Latn="West Frisian", jav_Latn="Javanese", uig_Arab="Uyghur", tuk_Latn="Turkmen", hat_Latn="Haitian Creole", bak_Cyrl="Bashkir", xho_Latn="Xhosa", fao_Latn="Faroese", ceb_Latn="Cebuano",
+           ydd_Hebr="Yiddish", pap_Latn="Papiamento", mww_Latn="Hmong", zul_Latn="Zulu", mri_Latn="Maori", sun_Latn="Sundanese", nya_Latn="Chichewa", sah_Cyrl="Yakut", smo_Latn="Samoan", sna_Latn="Shona", ibo_Latn="Igbo")
+LABELS = list(NEW)[:33]   # Bosnian to Amharic, without Uzbek in Cyrillic and Serbian in Latin letters
+LABELS = [NEW[c] for c in LABELS if "(" not in NEW[c]]
+SCRIPTS = {**{l: "CYRILLIC" for l in ("Kazakh", "Macedonian", "Belarusian", "Mongolian", "Kyrgyz", "Tajik")}, "Georgian": "GEORGIAN", "Nepali": "DEVANAGARI", "Malayalam": "MALAYALAM", "Kannada": "KANNADA", "Gujarati": "GUJARATI", "Burmese": "MYANMAR", "Armenian": "ARMENIAN",
+           "Khmer": "KHMER", "Sinhala": "SINHALA", "Punjabi": "GURMUKHI", "Odia": "ORIYA", "Amharic": "ETHIOPIC"}
